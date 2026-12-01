@@ -69,9 +69,6 @@ TW_INCLUDE_CRYPTO := true
 TW_INCLUDE_CRYPTO_FBE := true
 TW_INCLUDE_FBE_METADATA_DECRYPT := true
 BOARD_USES_METADATA_PARTITION := true
-PLATFORM_VERSION := 16.1.0
-PLATFORM_SECURITY_PATCH := 2127-12-31
-VENDOR_SECURITY_PATCH := 2127-12-31
 # TODO(decrypt): vendor files from user's /vendor needed, see DECRYPTION_NOTES.md.
 # Services seen running on the live system (user's getprop): keystore2, gatekeeperd,
 # vendor.keymint-unisoc, vendor.gatekeeper_default (trusty), vendor.sprd.hardware.trusty-service,

@@ -15,3 +15,9 @@
 ## v7 notes
 - First run failed with exit code 127 (command not found). Most likely cause: the `repo` tool was not on PATH when orangefox_sync.sh ran. v7 puts ~/bin on PATH and uses -x tracing so the failing command is visible. Also the OrangeFox branch input is now "14.1" (the sync script takes 14.1, not fox_14.1).
 - IMPORTANT: check the repo is really PRIVATE. When the bot looked it showed as public. Make it private before adding vendor files.
+
+## v8: log branch
+The workflow copies a text-only log (first 300 + last 700 lines) to branch buildlogs, file logs/run-ID-attempt-N.txt, even when the build fails. The job asks for contents: write itself. Replace the files in the repo with v8 and run the workflow.
+
+## v9
+Fixes "Invalid lunch combo: twrp_serenity-eng": newer Android needs product-release-variant, e.g. twrp_serenity-bp2a-eng (Android 16, documented in OrangeFox sync README) or an ap* name for 14.x. The workflow now lists build/release/release_configs and tries bp2a, bp1a, ap4a, ap3a, ap2a, ap1a in turn. fox_branch default stays 14.1 (it synced fine in run #2); try 16.0 as a second option. v8 log export (branch buildlogs) is included.

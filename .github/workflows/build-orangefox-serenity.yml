@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       fox_branch:
-        description: "OrangeFox manifest branch (UNVERIFIED for Android 17, 14.1 is the newest I would try)"
+        description: "OrangeFox sync branch: 14.1 (experimental), 16.0 (newest, documented), 12.1. None is Android 17 specific."
         default: "14.1"
       use_blobs:
         description: "Use the private blobs from the repo folder blobs/ (decryption/touch). Default false for the first boot test."
@@ -12,16 +12,20 @@ on:
         default: false
 jobs:
   build:
+    permissions:
+      contents: write
     runs-on: ubuntu-22.04
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - name: Free disk space
         run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+          exec > >(tee -a "$HOME/ci.log") 2>&1
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache /usr/local/share/boost
           df -h /
       - name: Install deps
         run: |
+          exec > >(tee -a "$HOME/ci.log") 2>&1
           sudo apt-get update
           sudo apt-get install -y git-core gnupg flex bison build-essential zip curl zlib1g-dev libc6-dev-i386 libncurses5 x11proto-core-dev libx11-dev lib32z1-dev libgl1-mesa-dev libxml2-utils xsltproc unzip fontconfig python3 lz4 cpio repo || true
           mkdir -p ~/bin; curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo > ~/bin/repo; chmod +x ~/bin/repo
@@ -29,6 +33,7 @@ jobs:
           export PATH="$HOME/bin:$PATH"; command -v repo; repo --version | head -2
       - name: Sync OrangeFox
         run: |
+          exec > >(tee -a "$HOME/ci.log") 2>&1
           set -eux
           export PATH="$HOME/bin:$PATH"
           command -v repo python3 git
@@ -39,12 +44,14 @@ jobs:
           bash ./orangefox_sync.sh --branch "$B" --path ~/fox/src
       - name: Add device tree
         run: |
+          exec > >(tee -a "$HOME/ci.log") 2>&1
           mkdir -p ~/fox/src/device/xiaomi
           cp -r device/xiaomi/serenity ~/fox/src/device/xiaomi/
           # TODO: copy stock vendor_boot .ko files into recovery/root/lib/modules (see README)
       - name: Add private blobs from repo (only when use_blobs is true)
         if: ${{ inputs.use_blobs }}
         run: |
+          exec > >(tee -a "$HOME/ci.log") 2>&1
           test -d blobs || { echo "folder blobs/ missing in repo"; exit 1; }
           R=~/fox/src/device/xiaomi/serenity/recovery/root
           mkdir -p "$R" && cp -r blobs/. "$R"/
@@ -52,22 +59,40 @@ jobs:
       - name: Blob-free build note
         if: ${{ !inputs.use_blobs }}
         run: |
+          exec > >(tee -a "$HOME/ci.log") 2>&1
           # modules.load.recovery would list touch .ko files that are absent: drop them
           cd ~/fox/src/device/xiaomi/serenity
           grep -v -E "hq_tp|trusty_tui|sprd_touchscreen_ts|_ts.ko" modules.load.recovery > m.tmp && mv m.tmp modules.load.recovery
           sed -i '/^on property:ro.crypto.state=encrypted/,$d' recovery/root/init.recovery.serenity.rc
       - name: Build
         run: |
+          exec > >(tee -a "$HOME/ci.log") 2>&1
           cd ~/fox/src
           export ALLOW_MISSING_DEPENDENCIES=true FOX_BUILD_DEVICE=serenity LC_ALL=C
-          set +e; source build/envsetup.sh; lunch twrp_serenity-eng && mka vendorbootimage -j$(nproc)
+          set +e
+          echo "--- device tree present:"; ls device/xiaomi/serenity
+          echo "--- vendor/twrp config:"; ls vendor/twrp/config 2>&1 | head
+          echo "--- release configs:"; ls build/release/release_configs 2>&1 | head -30
+          source build/envsetup.sh
+          OK=""
+          # Android 14+ lunch needs <product>-<release>-<variant>. Try known release names, newest first.
+          for REL in bp2a bp1a ap4a ap3a ap2a ap1a; do
+            echo "=== trying lunch twrp_serenity-$REL-eng"
+            if lunch twrp_serenity-$REL-eng; then OK=$REL; break; fi
+          done
+          if [ -z "$OK" ]; then echo "lunch failed for every release name"; exit 1; fi
+          echo "lunch ok with release $OK"
+          mka vendorbootimage -j$(nproc) || mka recoveryimage -j$(nproc) || exit 1
+          echo "--- build outputs:"; find out/target/product/serenity -maxdepth 2 \( -name '*.img' -o -name '*ramdisk*' \) | head -30
       - name: Repack into stock vendor_boot
         run: |
+          exec > >(tee -a "$HOME/ci.log") 2>&1
           test -f stock/vendor_boot_a.img.gz || { echo "missing stock/vendor_boot_a.img.gz in repo"; exit 1; }
           gunzip -c stock/vendor_boot_a.img.gz > stock_vendor_boot.img
           ls -l stock_vendor_boot.img   # must be 104857600 bytes
           test "$(stat -c %s stock_vendor_boot.img)" = 104857600
-          RD=$(find ~/fox/src/out -name 'vendor_ramdisk*' -o -name 'ramdisk-recovery.cpio*' | head -1); echo "$RD"
+          echo "--- candidate ramdisks:"; find ~/fox/src/out/target/product/serenity -name "*ramdisk*" | head -20
+          RD=$(find ~/fox/src/out/target/product/serenity \( -name "vendor_ramdisk*" -o -name "ramdisk-recovery*" -o -name "ramdisk.img" \) | head -1); echo "using $RD"; test -n "$RD"
           python3 repack_vendor_boot.py stock_vendor_boot.img "$RD" vendor_boot_fox.img
       - uses: actions/upload-artifact@v4
         with:
@@ -75,3 +100,22 @@ jobs:
           path: |
             vendor_boot_fox.img
             ~/fox/src/out/target/product/serenity/*.img
+      - name: Publish text log to branch buildlogs
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          N=logs/run-${{ github.run_id }}-attempt-${{ github.run_attempt }}.txt
+          URL="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          rm -rf /tmp/bl
+          if git clone -q --depth 1 -b buildlogs "$URL" /tmp/bl; then cd /tmp/bl; else
+            git clone -q --depth 1 "$URL" /tmp/bl && cd /tmp/bl && git checkout -q --orphan buildlogs && git rm -rq -f . ; fi
+          mkdir -p logs
+          {
+            echo "run ${{ github.run_id }} attempt ${{ github.run_attempt }} sha ${{ github.sha }} job status ${{ job.status }}"
+            echo "=== HEAD (first 300 lines) ==="; head -n 300 "$HOME/ci.log"
+            echo; echo "=== TAIL (last 700 lines) ==="; tail -n 700 "$HOME/ci.log"
+          } 2>&1 | sed -E 's#(x-access-token:)[^@]*@#\1***@#g' > "$N"
+          git config user.name ci; git config user.email ci@example.com
+          git add logs && git commit -q -m "log run ${{ github.run_id }}" && git push -q origin buildlogs
