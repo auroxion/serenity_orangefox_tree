@@ -1,0 +1,13 @@
+# Setup (UNTESTED draft, private repo)
+
+1. Create a NEW PRIVATE GitHub repo. Keep it private: it will hold your vendor_boot image and proprietary vendor files.
+2. Extract serenity_orangefox_tree_v6_UNTESTED.zip and put its contents at the repo root (you should see device/, .github/, repack_vendor_boot.py, stock/, blobs/).
+3. Make the compressed stock image from your vendor_boot_a dump (the file must be exactly 104857600 bytes raw):
+   gzip -9 -c vendor_boot_a.img > vendor_boot_a.img.gz
+   (If your dump is vendor_boot.img from the earlier archive, it is the same file, just use that name.)
+   Put it at exactly: stock/vendor_boot_a.img.gz  (about 33-35 MB, under GitHub's 100 MB limit; GitHub may warn above 50 MB only).
+   Upload by git (`git add stock/vendor_boot_a.img.gz`) or the web UI "Add file".
+4. First test: leave blobs/ empty (only its README). Do NOT enable use_blobs.
+5. Actions tab -> build-orangefox-serenity -> Run workflow. Keep use_blobs unchecked. fox_branch default fox_14.1 is a guess.
+6. If the run fails, send the failing step's log. If it succeeds, download the artifact vendor_boot_fox.img and follow TEST_PLAN.md (back up first, flash only vendor_boot_b).
+7. Later, for decryption/touch: unzip serenity_blobs_PRIVATE.zip into blobs/ (you get blobs/vendor, blobs/system, blobs/vendor_dlkm), commit, and run the workflow with use_blobs checked. No token or URL is needed, the files are read from the repo.

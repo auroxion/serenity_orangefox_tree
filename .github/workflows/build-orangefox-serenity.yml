@@ -6,17 +6,10 @@ on:
       fox_branch:
         description: "OrangeFox manifest branch (UNVERIFIED for Android 17, fox_14.1 is the newest I would try)"
         default: "fox_14.1"
-      stock_vendor_boot_url:
-        description: "Direct URL to your stock vendor_boot.img (public release asset)"
-        required: true
       use_blobs:
-        description: "Include the user's private vendor blobs (decryption/touch). Default false for the first boot test."
+        description: "Use the private blobs from the repo folder blobs/ (decryption/touch). Default false for the first boot test."
         type: boolean
         default: false
-      blobs_url:
-        description: "Only if use_blobs: URL of serenity_blobs_PRIVATE.zip (private release asset, needs secret BLOBS_TOKEN)"
-        required: false
-        default: ""
 jobs:
   build:
     runs-on: ubuntu-22.04
@@ -43,16 +36,12 @@ jobs:
           mkdir -p ~/fox/src/device/xiaomi
           cp -r device/xiaomi/serenity ~/fox/src/device/xiaomi/
           # TODO: copy stock vendor_boot .ko files into recovery/root/lib/modules (see README)
-      - name: Add private blobs (only when use_blobs is true)
+      - name: Add private blobs from repo (only when use_blobs is true)
         if: ${{ inputs.use_blobs }}
-        env:
-          BLOBS_TOKEN: ${{ secrets.BLOBS_TOKEN }}
         run: |
-          test -n "${{ inputs.blobs_url }}" || { echo "blobs_url required"; exit 1; }
-          curl -fL -H "Authorization: Bearer $BLOBS_TOKEN" -H "Accept: application/octet-stream" -o blobs.zip "${{ inputs.blobs_url }}"
+          test -d blobs || { echo "folder blobs/ missing in repo"; exit 1; }
           R=~/fox/src/device/xiaomi/serenity/recovery/root
-          mkdir -p "$R" && unzip -o blobs.zip -d "$R"
-          # touch modules go to lib/modules
+          mkdir -p "$R" && cp -r blobs/. "$R"/
           mkdir -p "$R/lib/modules" && cp "$R"/vendor_dlkm/lib/modules/*.ko "$R/lib/modules/" || true
       - name: Blob-free build note
         if: ${{ !inputs.use_blobs }}
@@ -68,7 +57,10 @@ jobs:
           set +e; source build/envsetup.sh; lunch twrp_serenity-eng && mka vendorbootimage -j$(nproc)
       - name: Repack into stock vendor_boot
         run: |
-          curl -L -o stock_vendor_boot.img "${{ inputs.stock_vendor_boot_url }}"
+          test -f stock/vendor_boot_a.img.gz || { echo "missing stock/vendor_boot_a.img.gz in repo"; exit 1; }
+          gunzip -c stock/vendor_boot_a.img.gz > stock_vendor_boot.img
+          ls -l stock_vendor_boot.img   # must be 104857600 bytes
+          test "$(stat -c %s stock_vendor_boot.img)" = 104857600
           RD=$(find ~/fox/src/out -name 'vendor_ramdisk*' -o -name 'ramdisk-recovery.cpio*' | head -1); echo "$RD"
           python3 repack_vendor_boot.py stock_vendor_boot.img "$RD" vendor_boot_fox.img
       - uses: actions/upload-artifact@v4
