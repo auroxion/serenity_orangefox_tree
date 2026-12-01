@@ -21,3 +21,6 @@ The workflow copies a text-only log (first 300 + last 700 lines) to branch build
 
 ## v9
 Fixes "Invalid lunch combo: twrp_serenity-eng": newer Android needs product-release-variant, e.g. twrp_serenity-bp2a-eng (Android 16, documented in OrangeFox sync README) or an ap* name for 14.x. The workflow now lists build/release/release_configs and tries bp2a, bp1a, ap4a, ap3a, ap2a, ap1a in turn. fox_branch default stays 14.1 (it synced fine in run #2); try 16.0 as a second option. v8 log export (branch buildlogs) is included.
+
+## v10
+Run 46757409886 built OrangeFox R12.0 14.1 fine but no recovery .img because TARGET_NO_RECOVERY was set without FOX_VENDOR_BOOT_RECOVERY, so INSTALLED_RECOVERYIMAGE_TARGET was empty and the repack step found no ramdisk. v10 sets FOX_VENDOR_BOOT_RECOVERY := 1 (OrangeFox wiki), takes vendor_ramdisk_recovery.cpio, and the repack now ADDS it as a second (recovery, type 2) fragment while keeping the stock platform fragment with its modules. Tested only for image layout, never booted.

@@ -91,15 +91,23 @@ jobs:
           gunzip -c stock/vendor_boot_a.img.gz > stock_vendor_boot.img
           ls -l stock_vendor_boot.img   # must be 104857600 bytes
           test "$(stat -c %s stock_vendor_boot.img)" = 104857600
-          echo "--- candidate ramdisks:"; find ~/fox/src/out/target/product/serenity -name "*ramdisk*" | head -20
-          RD=$(find ~/fox/src/out/target/product/serenity \( -name "vendor_ramdisk*" -o -name "ramdisk-recovery*" -o -name "ramdisk.img" \) | head -1); echo "using $RD"; test -n "$RD"
+          P=~/fox/src/out/target/product/serenity
+          echo "--- Fox outputs:"; ls -l $P | head -40
+          RD=$(find $P -name "vendor_ramdisk_recovery*" | head -1)
+          if [ -z "$RD" ]; then
+            Z=$(ls $P/OrangeFox-*.zip 2>/dev/null | head -1); echo "zip: $Z"
+            [ -n "$Z" ] && { unzip -l "$Z" | grep -i -E "ramdisk|\.img|cpio" ; mkdir -p /tmp/foxzip && unzip -o -q "$Z" -d /tmp/foxzip; RD=$(find /tmp/foxzip -name "vendor_ramdisk_recovery*" | head -1); }
+          fi
+          echo "using $RD"; test -n "$RD" && ls -l "$RD" && head -c 8 "$RD" | xxd
           python3 repack_vendor_boot.py stock_vendor_boot.img "$RD" vendor_boot_fox.img
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: serenity-orangefox-UNTESTED
+          if-no-files-found: warn
           path: |
             vendor_boot_fox.img
-            ~/fox/src/out/target/product/serenity/*.img
+            /home/runner/fox/src/out/target/product/serenity/OrangeFox-*.zip
       - name: Publish text log to branch buildlogs
         if: always()
         env:
@@ -115,6 +123,7 @@ jobs:
           {
             echo "run ${{ github.run_id }} attempt ${{ github.run_attempt }} sha ${{ github.sha }} job status ${{ job.status }}"
             echo "=== HEAD (first 300 lines) ==="; head -n 300 "$HOME/ci.log"
+            echo; echo "=== KEY LINES (last 150) ==="; grep -n -i -E "trying lunch|lunch ok|release config|error|failed|FAILED|No rule|cannot|No such|using |Fox outputs|vendor_ramdisk" "$HOME/ci.log" | tail -n 150 | cut -c1-300
             echo; echo "=== TAIL (last 700 lines) ==="; tail -n 700 "$HOME/ci.log"
           } 2>&1 | sed -E 's#(x-access-token:)[^@]*@#\1***@#g' > "$N"
           git config user.name ci; git config user.email ci@example.com

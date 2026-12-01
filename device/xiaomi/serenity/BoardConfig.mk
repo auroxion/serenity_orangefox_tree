@@ -78,6 +78,7 @@ BOARD_USES_METADATA_PARTITION := true
 # AVB: stock vbmeta chain. Flashing a modified vendor_boot needs verification disabled
 BOARD_AVB_ENABLE := false
 # fox
+FOX_VENDOR_BOOT_RECOVERY := 1   # verified: https://wiki.orangefox.tech/dev/build_vars (experimental, bootloop risk)
 OF_USE_LZMA_COMPRESSION := 1
 FOX_VARIANT := A17
 OF_DISABLE_MIUI_SPECIFIC_FEATURES := 1
