@@ -24,3 +24,5 @@ Fixes "Invalid lunch combo: twrp_serenity-eng": newer Android needs product-rele
 
 ## v10
 Run 46757409886 built OrangeFox R12.0 14.1 fine but no recovery .img because TARGET_NO_RECOVERY was set without FOX_VENDOR_BOOT_RECOVERY, so INSTALLED_RECOVERYIMAGE_TARGET was empty and the repack step found no ramdisk. v10 sets FOX_VENDOR_BOOT_RECOVERY := 1 (OrangeFox wiki), takes vendor_ramdisk_recovery.cpio, and the repack now ADDS it as a second (recovery, type 2) fragment while keeping the stock platform fragment with its modules. Tested only for image layout, never booted.
+
+v11: removed BOARD_INCLUDE_DTB_IN_BOOTIMG, FOX_VENDOR_BOOT_RECOVERY trailing comment, repack fallback builds cpio from recovery/root, unzip|grep no longer kills the step.

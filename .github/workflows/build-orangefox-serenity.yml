@@ -96,7 +96,11 @@ jobs:
           RD=$(find $P -name "vendor_ramdisk_recovery*" | head -1)
           if [ -z "$RD" ]; then
             Z=$(ls $P/OrangeFox-*.zip 2>/dev/null | head -1); echo "zip: $Z"
-            [ -n "$Z" ] && { unzip -l "$Z" | grep -i -E "ramdisk|\.img|cpio" ; mkdir -p /tmp/foxzip && unzip -o -q "$Z" -d /tmp/foxzip; RD=$(find /tmp/foxzip -name "vendor_ramdisk_recovery*" | head -1); }
+            [ -n "$Z" ] && { unzip -l "$Z" | grep -i -E "ramdisk|\.img|cpio" || true; mkdir -p /tmp/foxzip && unzip -o -q "$Z" -d /tmp/foxzip; RD=$(find /tmp/foxzip -name "vendor_ramdisk_recovery*" | head -1); }
+          fi
+          if [ -z "$RD" ] && [ -d $P/recovery/root ]; then
+            echo "fallback: building ramdisk from $P/recovery/root"; find $P/recovery/root -maxdepth 2 | head -40
+            (cd $P/recovery/root && find . | cpio -o -H newc --quiet) > /tmp/fox_recovery.cpio; RD=/tmp/fox_recovery.cpio
           fi
           echo "using $RD"; test -n "$RD" && ls -l "$RD" && head -c 8 "$RD" | xxd
           python3 repack_vendor_boot.py stock_vendor_boot.img "$RD" vendor_boot_fox.img

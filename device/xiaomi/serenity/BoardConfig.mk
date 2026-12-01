@@ -19,7 +19,8 @@ BOARD_DTB_OFFSET := 0x01f00000
 BOARD_KERNEL_CMDLINE := console=ttyS1,115200n8 bootconfig erofs.reserved_pages=64
 BOARD_BOOTCONFIG := androidboot.hardware=serenity
 TARGET_NO_KERNEL := true
-BOARD_INCLUDE_DTB_IN_BOOTIMG := true
+# BOARD_INCLUDE_DTB_IN_BOOTIMG removed: vendorbootimage needed a dtb.img that does not exist (run 46764440999). The stock DTB is kept by the repack step.
+
 BOARD_MKBOOTIMG_ARGS += --header_version 4 --vendor_boot_ramdisk_type PLATFORM
 
 # Recovery is in vendor_boot, there is no recovery partition
@@ -78,7 +79,8 @@ BOARD_USES_METADATA_PARTITION := true
 # AVB: stock vbmeta chain. Flashing a modified vendor_boot needs verification disabled
 BOARD_AVB_ENABLE := false
 # fox
-FOX_VENDOR_BOOT_RECOVERY := 1   # verified: https://wiki.orangefox.tech/dev/build_vars (experimental, bootloop risk)
+# verified: https://wiki.orangefox.tech/dev/build_vars (experimental, bootloop risk). No trailing comment on the next line (make keeps trailing spaces in the value).
+FOX_VENDOR_BOOT_RECOVERY := 1
 OF_USE_LZMA_COMPRESSION := 1
 FOX_VARIANT := A17
 OF_DISABLE_MIUI_SPECIFIC_FEATURES := 1
