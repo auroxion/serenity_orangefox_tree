@@ -1,0 +1,79 @@
+# UNTESTED DRAFT. Builds OrangeFox ramdisk for serenity, then repacks into the stock vendor_boot.
+name: build-orangefox-serenity
+on:
+  workflow_dispatch:
+    inputs:
+      fox_branch:
+        description: "OrangeFox manifest branch (UNVERIFIED for Android 17, fox_14.1 is the newest I would try)"
+        default: "fox_14.1"
+      stock_vendor_boot_url:
+        description: "Direct URL to your stock vendor_boot.img (public release asset)"
+        required: true
+      use_blobs:
+        description: "Include the user's private vendor blobs (decryption/touch). Default false for the first boot test."
+        type: boolean
+        default: false
+      blobs_url:
+        description: "Only if use_blobs: URL of serenity_blobs_PRIVATE.zip (private release asset, needs secret BLOBS_TOKEN)"
+        required: false
+        default: ""
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+          df -h /
+      - name: Install deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git-core gnupg flex bison build-essential zip curl zlib1g-dev libc6-dev-i386 libncurses5 x11proto-core-dev libx11-dev lib32z1-dev libgl1-mesa-dev libxml2-utils xsltproc unzip fontconfig python3 lz4 cpio repo || true
+          mkdir -p ~/bin; curl -s https://storage.googleapis.com/git-repo-downloads/repo > ~/bin/repo; chmod +x ~/bin/repo
+      - name: Sync OrangeFox
+        run: |
+          mkdir ~/fox && cd ~/fox
+          git config --global user.name ci; git config --global user.email ci@example.com
+          git clone https://gitlab.com/OrangeFox/sync.git -b master ~/foxsync
+          cd ~/foxsync && ./orangefox_sync.sh --branch ${{ inputs.fox_branch }} --path ~/fox/src
+      - name: Add device tree
+        run: |
+          mkdir -p ~/fox/src/device/xiaomi
+          cp -r device/xiaomi/serenity ~/fox/src/device/xiaomi/
+          # TODO: copy stock vendor_boot .ko files into recovery/root/lib/modules (see README)
+      - name: Add private blobs (only when use_blobs is true)
+        if: ${{ inputs.use_blobs }}
+        env:
+          BLOBS_TOKEN: ${{ secrets.BLOBS_TOKEN }}
+        run: |
+          test -n "${{ inputs.blobs_url }}" || { echo "blobs_url required"; exit 1; }
+          curl -fL -H "Authorization: Bearer $BLOBS_TOKEN" -H "Accept: application/octet-stream" -o blobs.zip "${{ inputs.blobs_url }}"
+          R=~/fox/src/device/xiaomi/serenity/recovery/root
+          mkdir -p "$R" && unzip -o blobs.zip -d "$R"
+          # touch modules go to lib/modules
+          mkdir -p "$R/lib/modules" && cp "$R"/vendor_dlkm/lib/modules/*.ko "$R/lib/modules/" || true
+      - name: Blob-free build note
+        if: ${{ !inputs.use_blobs }}
+        run: |
+          # modules.load.recovery would list touch .ko files that are absent: drop them
+          cd ~/fox/src/device/xiaomi/serenity
+          grep -v -E "hq_tp|trusty_tui|sprd_touchscreen_ts|_ts.ko" modules.load.recovery > m.tmp && mv m.tmp modules.load.recovery
+          sed -i '/^on property:ro.crypto.state=encrypted/,$d' recovery/root/init.recovery.serenity.rc
+      - name: Build
+        run: |
+          cd ~/fox/src
+          export ALLOW_MISSING_DEPENDENCIES=true FOX_BUILD_DEVICE=serenity LC_ALL=C
+          set +e; source build/envsetup.sh; lunch twrp_serenity-eng && mka vendorbootimage -j$(nproc)
+      - name: Repack into stock vendor_boot
+        run: |
+          curl -L -o stock_vendor_boot.img "${{ inputs.stock_vendor_boot_url }}"
+          RD=$(find ~/fox/src/out -name 'vendor_ramdisk*' -o -name 'ramdisk-recovery.cpio*' | head -1); echo "$RD"
+          python3 repack_vendor_boot.py stock_vendor_boot.img "$RD" vendor_boot_fox.img
+      - uses: actions/upload-artifact@v4
+        with:
+          name: serenity-orangefox-UNTESTED
+          path: |
+            vendor_boot_fox.img
+            ~/fox/src/out/target/product/serenity/*.img
