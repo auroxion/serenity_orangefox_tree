@@ -4,8 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       fox_branch:
-        description: "OrangeFox manifest branch (UNVERIFIED for Android 17, fox_14.1 is the newest I would try)"
-        default: "fox_14.1"
+        description: "OrangeFox manifest branch (UNVERIFIED for Android 17, 14.1 is the newest I would try)"
+        default: "14.1"
       use_blobs:
         description: "Use the private blobs from the repo folder blobs/ (decryption/touch). Default false for the first boot test."
         type: boolean
@@ -24,13 +24,19 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y git-core gnupg flex bison build-essential zip curl zlib1g-dev libc6-dev-i386 libncurses5 x11proto-core-dev libx11-dev lib32z1-dev libgl1-mesa-dev libxml2-utils xsltproc unzip fontconfig python3 lz4 cpio repo || true
-          mkdir -p ~/bin; curl -s https://storage.googleapis.com/git-repo-downloads/repo > ~/bin/repo; chmod +x ~/bin/repo
+          mkdir -p ~/bin; curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo > ~/bin/repo; chmod +x ~/bin/repo
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/bin:$PATH"; command -v repo; repo --version | head -2
       - name: Sync OrangeFox
         run: |
-          mkdir ~/fox && cd ~/fox
+          set -eux
+          export PATH="$HOME/bin:$PATH"
+          command -v repo python3 git
           git config --global user.name ci; git config --global user.email ci@example.com
           git clone https://gitlab.com/OrangeFox/sync.git -b master ~/foxsync
-          cd ~/foxsync && ./orangefox_sync.sh --branch ${{ inputs.fox_branch }} --path ~/fox/src
+          cd ~/foxsync && chmod +x orangefox_sync.sh && ls
+          B="${{ inputs.fox_branch }}"; B="${B#fox_}"   # sync script wants e.g. 14.1, not fox_14.1
+          bash ./orangefox_sync.sh --branch "$B" --path ~/fox/src
       - name: Add device tree
         run: |
           mkdir -p ~/fox/src/device/xiaomi

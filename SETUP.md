@@ -11,3 +11,7 @@
 5. Actions tab -> build-orangefox-serenity -> Run workflow. Keep use_blobs unchecked. fox_branch default fox_14.1 is a guess.
 6. If the run fails, send the failing step's log. If it succeeds, download the artifact vendor_boot_fox.img and follow TEST_PLAN.md (back up first, flash only vendor_boot_b).
 7. Later, for decryption/touch: unzip serenity_blobs_PRIVATE.zip into blobs/ (you get blobs/vendor, blobs/system, blobs/vendor_dlkm), commit, and run the workflow with use_blobs checked. No token or URL is needed, the files are read from the repo.
+
+## v7 notes
+- First run failed with exit code 127 (command not found). Most likely cause: the `repo` tool was not on PATH when orangefox_sync.sh ran. v7 puts ~/bin on PATH and uses -x tracing so the failing command is visible. Also the OrangeFox branch input is now "14.1" (the sync script takes 14.1, not fox_14.1).
+- IMPORTANT: check the repo is really PRIVATE. When the bot looked it showed as public. Make it private before adding vendor files.
