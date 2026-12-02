@@ -28,7 +28,7 @@ for r,_,fl in os.walk(ov):
         full=os.path.join(r,fn);rel=os.path.relpath(full,ov);data=open(full,'rb').read()
         if rel in idx: idx[rel][2]=data;n_rep+=1
         else:
-            mkdirs(rel);ents.append([rel,[0,0o100644,0,0,1,0,len(data),0,0,0,0,0,0],data]);idx[rel]=ents[-1];n_add+=1
+            mkdirs(rel);ents.append([rel,[0,(0o100755 if "/bin/" in rel else 0o100644),0,0,1,0,len(data),0,0,0,0,0,0],data]);idx[rel]=ents[-1];n_add+=1
 for e in ents:
     if re.search(r'etc/vintf/.*\.xml$',e[0]) and e[1][1]&0o170000==0o100000 and b'version="9.0"' in e[2]:
         e[2]=e[2].replace(b'<manifest version="9.0"',b'<manifest version="8.0"');n_ver+=1

@@ -30,3 +30,9 @@ v11: removed BOARD_INCLUDE_DTB_IN_BOOTIMG, FOX_VENDOR_BOOT_RECOVERY trailing com
 v12: BOARD_MKBOOTIMG_ARGS no longer passes --vendor_boot_ramdisk_type (mkbootimg rejected it); repack now takes obj/PACKAGING/vendor_ramdisk_fragments_intermediates/recovery.cpio.lz4 and only matches files.
 
 v13: blobs/ now in repo (private); stock keystore2/vold NOT included (their libs are missing, Fox built-in keystore2 used); rc starts decrypt helpers unconditionally on boot after /dev/trusty-ipc-dev0 appears; more HAL libs requested; CRYPTO CHECK listing in workflow log. Run with use_blobs=true.
+
+## v19 (UNTESTED)
+- v18 bundle: sprdstorageproxyd, boot-service and health-service failed to link (stock A17 libbase Join overload, libcutils uevent_create_socket).
+- Fox's own adbd/init need the OLD libbase, so libbase is not swapped globally. Stock libbase ships as libbasx.so (soname patched) and sprdstorageproxyd / boot-service binaries have DT_NEEDED libbase.so -> libbasx.so. Stock libcutils.so replaces Fox's.
+- Offline ELF link check on merged stock+recovery tree is clean for the crypto image (except vendor.sprd.hardware.trusty-service, missing trusty-impl lib, not started).
+- Dropped the rm of $P/recovery between variant builds (it left the crypto image without terminfo/nano).

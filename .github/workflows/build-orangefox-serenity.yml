@@ -138,7 +138,7 @@ jobs:
           for V in ${VARIANTS:-nocrypto crypto}; do
             echo "=== VARIANT $V"
             if [ "$V" = nocrypto ]; then export SERENITY_NOCRYPTO=1; else unset SERENITY_NOCRYPTO; fi
-            rm -rf $P/recovery $P/obj/PACKAGING/vendor_ramdisk_fragments_intermediates $P/vendor_boot.img $P/vendor_ramdisk 2>/dev/null
+            rm -rf $P/obj/PACKAGING/vendor_ramdisk_fragments_intermediates $P/vendor_boot.img $P/vendor_ramdisk 2>/dev/null
             if ! { mka vendorbootimage -j$(nproc) || mka recoveryimage -j$(nproc); }; then
               echo "VARIANT $V BUILD FAILED"; continue
             fi
