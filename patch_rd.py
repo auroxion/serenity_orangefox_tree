@@ -32,6 +32,11 @@ for r,_,fl in os.walk(ov):
 for e in ents:
     if re.search(r'etc/vintf/.*\.xml$',e[0]) and e[1][1]&0o170000==0o100000 and b'version="9.0"' in e[2]:
         e[2]=e[2].replace(b'<manifest version="9.0"',b'<manifest version="8.0"');n_ver+=1
+n_mode=0
+for e in ents:
+    if e[1][1]&0o170000==0o100000 and ('/bin/' in e[0] or e[0].startswith('sbin/')) and e[1][1]&0o111!=0o111:
+        e[1][1]=(e[1][1]&0o170000)|0o755;n_mode+=1
+print('mode fixed',n_mode)
 print('replaced',n_rep,'added',n_add,'vintf lowered',n_ver)
 o=bytearray();ino=900000
 def put(name,f,data):
