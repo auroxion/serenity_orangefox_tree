@@ -81,6 +81,8 @@ service set-keymint-vendor-patch /system/bin/resetprop ro.vendor.build.security_
 # v15 (UNTESTED): v14 dmesg/lsmod show NO touch driver loaded: the .ko files are in /lib/modules but the stock
 # modules.load.recovery (the only one in the ramdisk) does not list them. Load them here, order as in DECRYPTION_NOTES.md.
 on init
+    # v16: cmdline firmware_class.path has two comma-joined dirs (one string, not searched as two); /odm,/vendor are mounted over in recovery. Use a ramdisk dir.
+    write /sys/module/firmware_class/parameters/path /lib/firmware
     insmod /lib/modules/hq_tp.ko
     insmod /lib/modules/sprd_touchscreen_ts.ko
     insmod /lib/modules/focaltech_ft8057_spi_ts.ko
