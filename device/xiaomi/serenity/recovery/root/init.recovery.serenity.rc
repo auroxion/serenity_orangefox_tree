@@ -17,14 +17,12 @@ on fs
 on boot
     wait /dev/trusty-ipc-dev0 15
     start vendor.tee_rpc_rec
-    start vendor.rpmbproxy_rec
-    start vendor.keymint-unisoc
-    start vendor.gatekeeper_default
 
 service vendor.keymint-unisoc /vendor/bin/hw/android.hardware.security.keymint-unisoc.service.trusty --dev /dev/trusty-ipc-dev0
     class early_hal
     user root
     group root system
+    setenv LD_LIBRARY_PATH /vendor/lib64:/system/lib64
     disabled
     seclabel u:r:recovery:s0
 
@@ -42,11 +40,40 @@ service vendor.tee_rpc_rec /vendor/bin/tee_rpc
     disabled
     seclabel u:r:recovery:s0
 
-service vendor.rpmbproxy_rec /vendor/bin/sprdstorageproxyd -f rpmb -d /dev/trusty-ipc-dev0 -p /data/vendor/sprd_ss
-    class early_hal
+# v14: keystore2_rec removed; it fought Fox's own 'keystore2' service over android.security.compat (both aborted every ~5s in v13c dmesg).
+
+# v15 (UNTESTED), from the working public serenity PBRP tree (KSN2redawew): KeyMint binds key blobs to the OS
+# version + patch level. Values below are from the user's own getprop.txt (running A17 ROM), NOT from the PBRP tree.
+on early-init
+    write /sys/fs/selinux/enforce 0
+
+on fs
+    setprop crypto.ready 1
+
+on property:hwservicemanager.ready=true
+    exec_start set-keymint-os-version
+    exec_start set-keymint-os-patch
+    exec_start set-keymint-vendor-patch
+    start vendor.keymint-unisoc
+    start vendor.gatekeeper_default
+
+service set-keymint-os-version /system/bin/resetprop ro.build.version.release 17
     user root
-    group root system
+    group root
     disabled
+    oneshot
     seclabel u:r:recovery:s0
 
-# v14: keystore2_rec removed; it fought Fox's own 'keystore2' service over android.security.compat (both aborted every ~5s in v13c dmesg).
+service set-keymint-os-patch /system/bin/resetprop ro.build.version.security_patch 2026-11-01
+    user root
+    group root
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+service set-keymint-vendor-patch /system/bin/resetprop ro.vendor.build.security_patch 2026-11-05
+    user root
+    group root
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0

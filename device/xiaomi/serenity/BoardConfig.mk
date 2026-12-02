@@ -60,8 +60,9 @@ TW_EXTRA_LANGUAGES := true
 TW_USE_TOOLBOX := true
 TW_INCLUDE_FASTBOOTD := true
 TW_NO_SCREEN_BLANK := true
-TW_BRIGHTNESS_PATH := /sys/class/backlight/sprd_backlight/brightness  # confirmed: backlight.txt = sprd_backlight
-TW_MAX_BRIGHTNESS := 255
+TW_BRIGHTNESS_PATH := "/sys/class/backlight/sprd_backlight/brightness"
+TW_MAX_BRIGHTNESS := 4095
+TW_DEFAULT_BRIGHTNESS := 2048
 # TODO: verify backlight node name on device
 # Touch: recovery module list has NO touch driver. Touch drivers live in vendor_dlkm (see TOUCH_NOTES in DECRYPTION_NOTES.md)
 TARGET_RECOVERY_DEVICE_MODULES += libsysutils libion libxml2 libhardware libbase libcutils libutils libbinder_ndk android.hardware.gatekeeper-V1-ndk android.hardware.security.keymint-V3-ndk android.hardware.security.keymint-V4-ndk android.hardware.security.secureclock-V1-ndk android.hardware.security.sharedsecret-V1-ndk
@@ -101,3 +102,13 @@ TW_THEME := portrait_hdpi
 
 # v14 (UNTESTED): v13c recovery died at exec: 'library libsysutils.so not found: needed by main executable' (also needed by libtar.so).
 TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES += $(TARGET_OUT_SHARED_LIBRARIES)/libsysutils.so
+
+# v15 (UNTESTED), flags from the working public serenity PBRP tree
+TW_USE_FSCRYPT_POLICY := 2
+TW_INCLUDE_RESETPROP := true
+TW_INCLUDE_LIBRESETPROP := true
+TWRP_INCLUDE_LOGCAT := true
+TARGET_USES_LOGD := true
+TWRP_EVENT_LOGGING := true
+TW_INPUT_BLACKLIST := "hbtp_vm"
+TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES += $(TARGET_OUT_SHARED_LIBRARIES)/libgatekeeper.so
