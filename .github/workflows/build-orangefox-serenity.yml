@@ -45,7 +45,11 @@ jobs:
       - name: Free disk space
         run: |
           exec > >(tee -a "$HOME/ci.log") 2>&1
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache /usr/local/share/boost
+          df -h /
+          # private repos get a smaller runner (about 73 GB disk), so clean aggressively
+          sudo docker image prune -af >/dev/null 2>&1 || true
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache /usr/local/share/boost /usr/share/swift /opt/az /usr/local/.ghcup /usr/lib/jvm /usr/local/julia* /usr/lib/google-cloud-sdk /usr/share/miniconda /usr/local/share/powershell /opt/microsoft /usr/local/lib/node_modules /usr/local/share/chromium /usr/lib/mono /usr/share/gradle* /usr/local/aws-cli /usr/local/aws-sam-cli /opt/google /var/lib/apt/lists/* /home/runner/.rustup /home/runner/.cargo /home/runner/.dotnet || true
+          sudo apt-get clean || true
           df -h /
       - name: Install deps
         run: |
