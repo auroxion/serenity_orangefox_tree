@@ -76,6 +76,14 @@ jobs:
           mkdir -p ~/fox/src/device/xiaomi
           cp -r device/xiaomi/serenity ~/fox/src/device/xiaomi/
           # TODO: copy stock vendor_boot .ko files into recovery/root/lib/modules (see README)
+      - name: Add task_profiles.json and cgroups.json (v16, UNTESTED)
+        run: |
+          exec > >(tee -a "$HOME/ci.log") 2>&1
+          D=~/fox/src/device/xiaomi/serenity/recovery/root/system/etc
+          mkdir -p "$D"
+          P=~/fox/src/system/core/libprocessgroup/profiles
+          ls -l "$P" || true
+          cp "$P/task_profiles.json" "$P/cgroups.json" "$D/" && ls -l "$D"
       - name: Replace minuitwrp graphics_drm.cpp (v15, UNTESTED)
         run: |
           exec > >(tee -a "$HOME/ci.log") 2>&1
