@@ -9,9 +9,19 @@ on boot
 
 on fs
     mkdir /data/vendor 0771 system system
-    start vendor.tee_rpc_rec
+    mkdir /data/vendor/sprd_ss 0770 system system
+    mkdir /data/misc/keystore 0700 root root
 
-# Decryption helpers: only start before /data is unlocked. HYPOTHESIS: keymint needs /dev/trusty-ipc-dev0 (trusty.ko).
+# v13 (UNTESTED): decryption helpers start unconditionally after the trusty devnode shows up.
+# Previous versions waited for ro.crypto.state=encrypted, which recovery may never set (hypothesis).
+on boot
+    wait /dev/trusty-ipc-dev0 15
+    start vendor.tee_rpc_rec
+    start vendor.rpmbproxy_rec
+    start vendor.keymint-unisoc
+    start vendor.gatekeeper_default
+    start keystore2_rec
+
 service vendor.keymint-unisoc /vendor/bin/hw/android.hardware.security.keymint-unisoc.service.trusty --dev /dev/trusty-ipc-dev0
     class early_hal
     user root
@@ -27,6 +37,7 @@ service vendor.gatekeeper_default /vendor/bin/hw/android.hardware.gatekeeper-ser
     seclabel u:r:recovery:s0
 
 service vendor.tee_rpc_rec /vendor/bin/tee_rpc
+    class early_hal
     user root
     group root system
     disabled
@@ -37,19 +48,12 @@ service vendor.rpmbproxy_rec /vendor/bin/sprdstorageproxyd -f rpmb -d /dev/trust
     user root
     group root system
     disabled
-    oneshot
     seclabel u:r:recovery:s0
 
+# keystore2 is the one built into the OrangeFox ramdisk (stock keystore2 needs libs we do not have).
 service keystore2_rec /system/bin/keystore2 /data/misc/keystore
     class early_hal
     user root
     group root system
     disabled
     seclabel u:r:recovery:s0
-    # HYPOTHESIS: db dir under /data may not exist before decrypt; may need a tmpfs dir instead. Untested.
-
-on property:ro.crypto.state=encrypted
-    start vendor.keymint-unisoc
-    start keystore2_rec
-    start vendor.gatekeeper_default
-    start vendor.rpmbproxy_rec

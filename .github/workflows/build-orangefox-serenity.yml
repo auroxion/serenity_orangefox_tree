@@ -105,6 +105,10 @@ jobs:
           fi
           echo "using $RD"; test -n "$RD" && ls -l "$RD" && head -c 8 "$RD" | xxd
           python3 repack_vendor_boot.py stock_vendor_boot.img "$RD" vendor_boot_fox.img
+          echo "--- CRYPTO CHECK: decrypt-related files inside the recovery fragment"
+          (lz4 -dc "$RD" 2>/dev/null || cat "$RD") | cpio -t 2>/dev/null > /tmp/rec_files.txt || true
+          wc -l /tmp/rec_files.txt
+          grep -E "keymint|gatekeeper|keystore2|trusty|tee_rpc|sprdstorageproxyd|libtrusty|libgatekeeper|libhardware|libbinder_ndk|hq_tp|_ts\.ko|vintf" /tmp/rec_files.txt | head -80 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

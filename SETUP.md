@@ -28,3 +28,5 @@ Run 46757409886 built OrangeFox R12.0 14.1 fine but no recovery .img because TAR
 v11: removed BOARD_INCLUDE_DTB_IN_BOOTIMG, FOX_VENDOR_BOOT_RECOVERY trailing comment, repack fallback builds cpio from recovery/root, unzip|grep no longer kills the step.
 
 v12: BOARD_MKBOOTIMG_ARGS no longer passes --vendor_boot_ramdisk_type (mkbootimg rejected it); repack now takes obj/PACKAGING/vendor_ramdisk_fragments_intermediates/recovery.cpio.lz4 and only matches files.
+
+v13: blobs/ now in repo (private); stock keystore2/vold NOT included (their libs are missing, Fox built-in keystore2 used); rc starts decrypt helpers unconditionally on boot after /dev/trusty-ipc-dev0 appears; more HAL libs requested; CRYPTO CHECK listing in workflow log. Run with use_blobs=true.

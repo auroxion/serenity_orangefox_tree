@@ -64,7 +64,7 @@ TW_BRIGHTNESS_PATH := /sys/class/backlight/sprd_backlight/brightness  # confirme
 TW_MAX_BRIGHTNESS := 255
 # TODO: verify backlight node name on device
 # Touch: recovery module list has NO touch driver. Touch drivers live in vendor_dlkm (see TOUCH_NOTES in DECRYPTION_NOTES.md)
-TARGET_RECOVERY_DEVICE_MODULES += libion libxml2
+TARGET_RECOVERY_DEVICE_MODULES += libion libxml2 libhardware libbase libcutils libutils libbinder_ndk android.hardware.gatekeeper-V1-ndk android.hardware.security.keymint-V3-ndk android.hardware.security.keymint-V4-ndk android.hardware.security.secureclock-V1-ndk android.hardware.security.sharedsecret-V1-ndk
 
 # Decryption (FBE v2 + metadata encryption, from stock fstab) - TODO, needs vendor keymint/gatekeeper
 TW_INCLUDE_CRYPTO := true
