@@ -20,7 +20,6 @@ on boot
     start vendor.rpmbproxy_rec
     start vendor.keymint-unisoc
     start vendor.gatekeeper_default
-    start keystore2_rec
 
 service vendor.keymint-unisoc /vendor/bin/hw/android.hardware.security.keymint-unisoc.service.trusty --dev /dev/trusty-ipc-dev0
     class early_hal
@@ -50,10 +49,4 @@ service vendor.rpmbproxy_rec /vendor/bin/sprdstorageproxyd -f rpmb -d /dev/trust
     disabled
     seclabel u:r:recovery:s0
 
-# keystore2 is the one built into the OrangeFox ramdisk (stock keystore2 needs libs we do not have).
-service keystore2_rec /system/bin/keystore2 /data/misc/keystore
-    class early_hal
-    user root
-    group root system
-    disabled
-    seclabel u:r:recovery:s0
+# v14: keystore2_rec removed; it fought Fox's own 'keystore2' service over android.security.compat (both aborted every ~5s in v13c dmesg).
