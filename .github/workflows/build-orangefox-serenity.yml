@@ -93,10 +93,11 @@ jobs:
           test "$(stat -c %s stock_vendor_boot.img)" = 104857600
           P=~/fox/src/out/target/product/serenity
           echo "--- Fox outputs:"; ls -l $P | head -40
-          RD=$(find $P -name "vendor_ramdisk_recovery*" | head -1)
+          RD=$(find $P/obj/PACKAGING/vendor_ramdisk_fragments_intermediates -type f -name "recovery.cpio*" 2>/dev/null | head -1)
+          [ -z "$RD" ] && RD=$(find $P -type f -name "vendor_ramdisk_recovery*" | head -1)
           if [ -z "$RD" ]; then
             Z=$(ls $P/OrangeFox-*.zip 2>/dev/null | head -1); echo "zip: $Z"
-            [ -n "$Z" ] && { unzip -l "$Z" | grep -i -E "ramdisk|\.img|cpio" || true; mkdir -p /tmp/foxzip && unzip -o -q "$Z" -d /tmp/foxzip; RD=$(find /tmp/foxzip -name "vendor_ramdisk_recovery*" | head -1); }
+            [ -n "$Z" ] && { unzip -l "$Z" | grep -i -E "ramdisk|\.img|cpio" || true; mkdir -p /tmp/foxzip && unzip -o -q "$Z" -d /tmp/foxzip; RD=$(find /tmp/foxzip -type f -name "vendor_ramdisk_recovery*" | head -1); }
           fi
           if [ -z "$RD" ] && [ -d $P/recovery/root ]; then
             echo "fallback: building ramdisk from $P/recovery/root"; find $P/recovery/root -maxdepth 2 | head -40

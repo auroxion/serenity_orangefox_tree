@@ -21,7 +21,8 @@ BOARD_BOOTCONFIG := androidboot.hardware=serenity
 TARGET_NO_KERNEL := true
 # BOARD_INCLUDE_DTB_IN_BOOTIMG removed: vendorbootimage needed a dtb.img that does not exist (run 46764440999). The stock DTB is kept by the repack step.
 
-BOARD_MKBOOTIMG_ARGS += --header_version 4 --vendor_boot_ramdisk_type PLATFORM
+# removed --vendor_boot_ramdisk_type PLATFORM: this tree mkbootimg rejects it (run 46769609128)
+BOARD_MKBOOTIMG_ARGS += --header_version 4
 
 # Recovery is in vendor_boot, there is no recovery partition
 BOARD_USES_RECOVERY_AS_BOOT := false
