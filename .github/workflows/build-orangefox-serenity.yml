@@ -76,6 +76,15 @@ jobs:
           mkdir -p ~/fox/src/device/xiaomi
           cp -r device/xiaomi/serenity ~/fox/src/device/xiaomi/
           # TODO: copy stock vendor_boot .ko files into recovery/root/lib/modules (see README)
+      - name: Replace minuitwrp graphics_drm.cpp (v15, UNTESTED)
+        run: |
+          exec > >(tee -a "$HOME/ci.log") 2>&1
+          # v14 log: "Atomic Commit failed, rc = -22" -> blank screen. Same fix as the public PBRP serenity tree (legacy SetCrtc/PageFlip).
+          F=~/fox/src/bootable/recovery/minuitwrp/graphics_drm.cpp
+          ls -l "$F"; cp "$F" /tmp/graphics_drm.cpp.orig
+          cp device/xiaomi/serenity/patch/graphics_drm.cpp "$F"
+          cmp -s "$F" /tmp/graphics_drm.cpp.orig && echo "WARNING: file identical to original" || echo "graphics_drm.cpp replaced"
+          grep -c "drmModeAtomicCommit" "$F" || true
       - name: Add private blobs from repo (only when use_blobs is true)
         if: ${{ inputs.use_blobs }}
         run: |

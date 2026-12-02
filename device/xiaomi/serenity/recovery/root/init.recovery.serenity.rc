@@ -77,3 +77,12 @@ service set-keymint-vendor-patch /system/bin/resetprop ro.vendor.build.security_
     disabled
     oneshot
     seclabel u:r:recovery:s0
+
+# v15 (UNTESTED): v14 dmesg/lsmod show NO touch driver loaded: the .ko files are in /lib/modules but the stock
+# modules.load.recovery (the only one in the ramdisk) does not list them. Load them here, order as in DECRYPTION_NOTES.md.
+on init
+    insmod /lib/modules/hq_tp.ko
+    insmod /lib/modules/sprd_touchscreen_ts.ko
+    insmod /lib/modules/focaltech_ft8057_spi_ts.ko
+    insmod /lib/modules/novatek_nt36528a_spi_ts.ko
+    insmod /lib/modules/omnivision_tcm_td4160_ts.ko
