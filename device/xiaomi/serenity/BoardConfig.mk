@@ -68,9 +68,12 @@ TW_DEFAULT_BRIGHTNESS := 2048
 TARGET_RECOVERY_DEVICE_MODULES += libsysutils libion libxml2 libhardware libbase libcutils libutils libbinder_ndk android.hardware.gatekeeper-V1-ndk android.hardware.security.keymint-V3-ndk android.hardware.security.keymint-V4-ndk android.hardware.security.secureclock-V1-ndk android.hardware.security.sharedsecret-V1-ndk
 
 # Decryption (FBE v2 + metadata encryption, from stock fstab) - TODO, needs vendor keymint/gatekeeper
+# v17: SERENITY_NOCRYPTO=1 (env, set by the workflow) builds the UI-first image: Fox does not wait on keystore2.
+ifneq ($(SERENITY_NOCRYPTO),1)
 TW_INCLUDE_CRYPTO := true
 TW_INCLUDE_CRYPTO_FBE := true
 TW_INCLUDE_FBE_METADATA_DECRYPT := true
+endif
 BOARD_USES_METADATA_PARTITION := true
 # TODO(decrypt): vendor files from user's /vendor needed, see DECRYPTION_NOTES.md.
 # Services seen running on the live system (user's getprop): keystore2, gatekeeperd,
@@ -104,7 +107,9 @@ TW_THEME := portrait_hdpi
 TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES += $(TARGET_OUT_SHARED_LIBRARIES)/libsysutils.so
 
 # v15 (UNTESTED), flags from the working public serenity PBRP tree
+ifneq ($(SERENITY_NOCRYPTO),1)
 TW_USE_FSCRYPT_POLICY := 2
+endif
 TW_INCLUDE_RESETPROP := true
 TW_INCLUDE_LIBRESETPROP := true
 TWRP_INCLUDE_LOGCAT := true

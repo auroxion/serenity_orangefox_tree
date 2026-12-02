@@ -127,7 +127,25 @@ jobs:
           done
           if [ -z "$OK" ]; then echo "lunch failed for every release name"; exit 1; fi
           echo "lunch ok with release $OK"
-          mka vendorbootimage -j$(nproc) || mka recoveryimage -j$(nproc) || exit 1
+          P=out/target/product/serenity
+          mkdir -p ~/rd
+          # v17: two variants from the same synced tree + ccache. nocrypto first (UI-first), then crypto.
+          for V in nocrypto crypto; do
+            echo "=== VARIANT $V"
+            if [ "$V" = nocrypto ]; then export SERENITY_NOCRYPTO=1; else unset SERENITY_NOCRYPTO; fi
+            rm -rf $P/recovery $P/obj/PACKAGING/vendor_ramdisk_fragments_intermediates $P/vendor_boot.img $P/vendor_ramdisk 2>/dev/null
+            if ! { mka vendorbootimage -j$(nproc) || mka recoveryimage -j$(nproc); }; then
+              echo "VARIANT $V BUILD FAILED"; [ "$V" = nocrypto ] && exit 1; continue
+            fi
+            RD=$(find $P/obj/PACKAGING/vendor_ramdisk_fragments_intermediates -type f -name "recovery.cpio*" 2>/dev/null | head -1)
+            [ -z "$RD" ] && RD=$(find $P -type f -name "vendor_ramdisk_recovery*" | head -1)
+            if [ -z "$RD" ] && [ -d $P/recovery/root ]; then
+              (cd $P/recovery/root && find . | cpio -o -H newc --quiet) > ~/rd/$V.cpio; RD=
+            fi
+            [ -n "$RD" ] && cp "$RD" ~/rd/$V.cpio
+            ls -l ~/rd
+          done
+          ls -l ~/rd/nocrypto.cpio || exit 1
           echo "--- build outputs:"; find out/target/product/serenity -maxdepth 2 \( -name '*.img' -o -name '*ramdisk*' \) | head -30
       - name: Repack into stock vendor_boot
         run: |
@@ -149,7 +167,10 @@ jobs:
             (cd $P/recovery/root && find . | cpio -o -H newc --quiet) > /tmp/fox_recovery.cpio; RD=/tmp/fox_recovery.cpio
           fi
           echo "using $RD"; test -n "$RD" && ls -l "$RD" && head -c 8 "$RD" | xxd
-          python3 repack_vendor_boot.py stock_vendor_boot.img "$RD" vendor_boot_fox.img
+          for V in nocrypto crypto; do
+            if [ -s ~/rd/$V.cpio ]; then python3 repack_vendor_boot.py stock_vendor_boot.img ~/rd/$V.cpio vendor_boot_fox_$V.img; ls -l vendor_boot_fox_$V.img; sha256sum vendor_boot_fox_$V.img; else echo "NO RAMDISK FOR VARIANT $V"; fi
+          done
+          test -s vendor_boot_fox_nocrypto.img
           echo "--- CRYPTO CHECK: decrypt-related files inside the recovery fragment"
           (lz4 -dc "$RD" 2>/dev/null || cat "$RD") | cpio -t 2>/dev/null > /tmp/rec_files.txt || true
           wc -l /tmp/rec_files.txt
@@ -160,7 +181,8 @@ jobs:
           name: serenity-orangefox-UNTESTED
           if-no-files-found: warn
           path: |
-            vendor_boot_fox.img
+            vendor_boot_fox_nocrypto.img
+            vendor_boot_fox_crypto.img
             /home/runner/fox/src/out/target/product/serenity/OrangeFox-*.zip
       - name: Publish text log to branch buildlogs
         if: always()
