@@ -17,6 +17,10 @@ on fs
 on boot
     wait /dev/trusty-ipc-dev0 15
     start vendor.tee_rpc_rec
+    mkdir /data/vendor/sprd_ss 0770 system system
+    mkdir /data/vendor/sprd_tee_ss 0770 system system
+    start vendor.rpmbproxy_rec
+    start vendor.nsproxy_rec
 
 service vendor.keymint-unisoc /vendor/bin/hw/android.hardware.security.keymint-unisoc.service.trusty --dev /dev/trusty-ipc-dev0
     class early_hal
@@ -88,3 +92,21 @@ on init
     insmod /lib/modules/focaltech_ft8057_spi_ts.ko
     insmod /lib/modules/novatek_nt36528a_spi_ts.ko
     insmod /lib/modules/omnivision_tcm_td4160_ts.ko
+
+# v18 (UNTESTED): proven blocker in v16 Fox-side probe: sprdstorageproxyd died at link time (missing libc++ __libcpp_verbose_abort).
+# patch_rd.py swaps in the stock A17 libc++.so; start the RPMB and NS storage proxies so the TEE can load the keymint/gatekeeper TAs
+# (Android trusty-log0 shows rpmb_proxy_connect right before "load com.android.trusty.keymint").
+service vendor.rpmbproxy_rec /vendor/bin/sprdstorageproxyd -f rpmb -d /dev/trusty-ipc-dev0 -p /data/vendor/sprd_ss
+    class early_hal
+    user root
+    group root system
+    oneshot
+    disabled
+    seclabel u:r:recovery:s0
+
+service vendor.nsproxy_rec /vendor/bin/sprdstorageproxyd -f ns -d /dev/trusty-ipc-dev0 -p /data/vendor/sprd_ss
+    class early_hal
+    user root
+    group root system
+    disabled
+    seclabel u:r:recovery:s0
