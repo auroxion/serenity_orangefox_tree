@@ -18,6 +18,30 @@ jobs:
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
+      - name: Heartbeat (pushes resource usage to buildlogs every 2 min, to see why a runner dies)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cat > /tmp/hb.sh <<'HB'
+          #!/bin/bash
+          URL="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          while true; do
+            sleep 120
+            {
+              date -u; echo "--- df"; df -h / /mnt 2>&1; echo "--- free"; free -m; echo "--- load"; cat /proc/loadavg
+              echo "--- top mem"; ps aux --sort=-rss | head -6 | cut -c1-200
+              echo "--- ci.log tail"; tail -n 40 "$HOME/ci.log" 2>/dev/null | cut -c1-250
+            } 2>&1 | sed -E 's#(x-access-token:)[^@]*@#\1***@#g' > /tmp/hb.txt
+            rm -rf /tmp/hbrepo
+            if git clone -q --depth 1 -b buildlogs "$URL" /tmp/hbrepo 2>/dev/null; then
+              mkdir -p /tmp/hbrepo/logs && cp /tmp/hb.txt "/tmp/hbrepo/logs/heartbeat-${RUN_ID}.txt"
+              ( cd /tmp/hbrepo && git config user.name ci && git config user.email ci@example.com && git add logs && git commit -q -m "hb ${RUN_ID}" && git push -q origin buildlogs ) >/dev/null 2>&1
+            fi
+          done
+          HB
+          chmod +x /tmp/hb.sh
+          REPO="${{ github.repository }}" RUN_ID="${{ github.run_id }}" nohup setsid /tmp/hb.sh >/dev/null 2>&1 &
+          echo started heartbeat
       - name: Free disk space
         run: |
           exec > >(tee -a "$HOME/ci.log") 2>&1
