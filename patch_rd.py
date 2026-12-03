@@ -36,7 +36,11 @@ n_mode=0
 for e in ents:
     if e[1][1]&0o170000==0o100000 and ('/bin/' in e[0] or e[0].startswith('sbin/')) and e[1][1]&0o111!=0o111:
         e[1][1]=(e[1][1]&0o170000)|0o755;n_mode+=1
-print('mode fixed',n_mode)
+n_own=0
+for e in ents:
+    if e[1][2]!=0 or e[1][3]!=0:
+        e[1][2]=0;e[1][3]=0;n_own+=1
+print('mode fixed',n_mode,'owner forced to 0:0 on',n_own)
 print('replaced',n_rep,'added',n_add,'vintf lowered',n_ver)
 o=bytearray();ino=900000
 def put(name,f,data):

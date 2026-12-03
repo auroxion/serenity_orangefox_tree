@@ -115,4 +115,16 @@ A2=keep(A,EXTRA);fix_modes(A2);repack(A2,'vendor_boot_fox_bisectA2.img')
 # A3: A without bulk and without the 3 extras (only mode/meta/ramdisk-list changes left)
 A3=keep(A,lambda n:BULK(n) or EXTRA(n));fix_modes(A3);repack(A3,'vendor_boot_fox_bisectA3.img')
 print('A1',len(A1),'A2',len(A2),'A3',len(A3))
+
+# ---- round 3 (UNTESTED): v21-derived ramdisks are owned by uid/gid 1001 (runner user), v18 was 0:0. B (0:0 base) boots, all A (1001) crash.
+def setown(ents,uid,gid):
+    for e in ents:
+        e[1]=list(e[1]);e[1][2]=uid;e[1][3]=gid
+    return ents
+# C1: bisectA with owner forced to 0:0
+C1=setown([list(e) for e in A],0,0);repack(C1,'vendor_boot_fox_bisectC1.img')
+# C2: full v21 file set (with lib fixes) with owner 0:0 (the real candidate)
+C2=[list(e) for e in E21];fix_modes(C2);addmark(C2);setown(C2,0,0);repack(C2,'vendor_boot_fox_bisectC2.img')
+# C0: reverse control: bisectB (boots) with owner forced to 1001:1001. Expected to crash if ownership is the cause.
+C0=setown([list(e) for e in B],1001,1001);repack(C0,'vendor_boot_fox_bisectC0.img')
 print('A files',len(A),'B files',len(B))
