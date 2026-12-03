@@ -64,6 +64,7 @@ jobs:
           ls -l /home/runner/fw/*.img
       - name: mount and collect
         run: |
+          set +e
           cd /home/runner/fw
           mkdir -p out/images_tee
           IM=$(ls -d */images)
@@ -80,12 +81,12 @@ jobs:
           (cd $V/firmware && sudo ls -la) > out/vendor_firmware_ls.txt
           [ -d m_odm/firmware ] && (cd m_odm/firmware && sudo ls -la) > out/odm_firmware_ls.txt
           # init, ueventd, vintf, selinux, permissions
-          for p in etc/init etc/ueventd.rc ueventd.rc etc/vintf etc/selinux etc/permissions etc/fstab* ; do
+          for p in etc/init etc/ueventd.rc ueventd.rc etc/vintf etc/selinux etc/permissions etc/fstab.sprd etc/fstab.qogirl6 ; do
             sudo bash -c "[ -e $V/$p ] && mkdir -p out/vendor/\$(dirname $p) && cp -a $V/$p out/vendor/\$(dirname $p)/" || true
           done
           # TEE related binaries and libs
           mkdir -p out/vendor/bin/hw out/vendor/lib64 out/vendor/lib
-          for f in tee tee_rpc sprdstorageproxyd sprdsocketproxyd rpmbserver mtd_trusty; do sudo cp -a $V/bin/$f out/vendor/bin/ 2>/dev/null; done
+          for f in tee tsupplicant tee_rpc sprdstorageproxyd sprdsocketproxyd rpmbserver mtd_trusty; do sudo cp -a $V/bin/$f out/vendor/bin/ 2>/dev/null; done
           for f in $V/bin/hw/*trusty* $V/bin/hw/*keymint* $V/bin/hw/*gatekeeper*; do sudo cp -a $f out/vendor/bin/hw/ 2>/dev/null; done
           for f in $V/lib64/*trusty* $V/lib64/libtee* $V/lib64/libgatekeeper* $V/lib64/libkeymint* $V/lib64/librpmb* $V/lib64/libsecrpmb* $V/lib64/libkeymaster* $V/lib64/libkernelbootcp* $V/lib64/libsoter* $V/lib64/libifaa* $V/lib64/libmt_trusty* $V/lib64/libc++* $V/lib64/vendor.sprd.hardware.trusty* $V/lib64/hw/*keymint* $V/lib64/hw/*gatekeeper*; do sudo cp -a --parents $f out/ 2>/dev/null; done
           sudo bash -c "cd $V && find . -type f -o -type l | sort" > out/vendor_all_files.txt
