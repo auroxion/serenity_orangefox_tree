@@ -84,7 +84,7 @@ os.makedirs(out,exist_ok=True)
 E18=parse(fragment(i18));E21=parse(fragment(i21))
 P=['system/lib64/libbasx.so','system/lib64/libcutilx.so','system/bin/hw/android.hardware.boot-service.default_recovery','system/bin/hw/android.hardware.health-service.example_recovery','system/bin/hw/vendor.sprd.hardware.boot-service.default_recovery']
 # A: v21 set, minus the lib fixes, proxyd back to v18
-A=[e for e in E21 if e[0] not in P]
+A=[list(e) for e in E21 if e[0] not in P]
 idx(A)['vendor/bin/sprdstorageproxyd'][2]=idx(E18)['vendor/bin/sprdstorageproxyd'][2]
 fix_modes(A);addmark(A);repack(A,'vendor_boot_fox_bisectA.img')
 # B: v18 set plus lib fixes only
