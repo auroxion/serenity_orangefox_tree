@@ -102,4 +102,17 @@ for e in list(B):
         if cur not in ib:
             d=[cur,[0,0o040755,0,0,2,0,0,0,0,0,0,0,0],b''];B.append(d);ib[cur]=d
 fix_modes(B);addmark(B);repack(B,'vendor_boot_fox_bisectB.img')
+
+# ---- round 2 (UNTESTED): split A (known crash on device) into parts, removal-based
+def keep(ents,drop):
+    return [list(e) for e in ents if not drop(e[0])]
+BULK=lambda n:n=='system/bin/bash' or n.startswith(('system/etc/nano','system/etc/terminfo','system/usr'))
+EXTRA=lambda n:n in ('.','file_contexts','init.environ.rc')
+# A1: A without bash/nano/terminfo/zoneinfo (keeps '.', file_contexts, init.environ.rc, mode/meta changes)
+A1=keep(A,BULK);fix_modes(A1);repack(A1,'vendor_boot_fox_bisectA1.img')
+# A2: A without '.', file_contexts, init.environ.rc (keeps bulk files and mode/meta changes)
+A2=keep(A,EXTRA);fix_modes(A2);repack(A2,'vendor_boot_fox_bisectA2.img')
+# A3: A without bulk and without the 3 extras (only mode/meta/ramdisk-list changes left)
+A3=keep(A,lambda n:BULK(n) or EXTRA(n));fix_modes(A3);repack(A3,'vendor_boot_fox_bisectA3.img')
+print('A1',len(A1),'A2',len(A2),'A3',len(A3))
 print('A files',len(A),'B files',len(B))
