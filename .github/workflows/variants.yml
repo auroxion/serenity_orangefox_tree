@@ -36,8 +36,29 @@ jobs:
           python3 tools/variants.py stock_vendor_boot.img "$I18" "$I21" out
           cp "$I18" out/vendor_boot_fox_v18_crypto_control.img
           sha256sum out/*.img | tee out/SHA256SUMS
+      - name: pack flash set (only C2, C1, C0) as separate tar.gz -9
+        run: |
+          mkdir -p flash
+          for c in C2 C1 C0; do tar -cf - -C out vendor_boot_fox_bisect$c.img | gzip -9 > flash/vendor_boot_fox_bisect$c.img.tar.gz; done
+          ls -l flash; sha256sum out/vendor_boot_fox_bisectC*.img
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flash-C2
+          path: flash/vendor_boot_fox_bisectC2.img.tar.gz
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flash-C1
+          path: flash/vendor_boot_fox_bisectC1.img.tar.gz
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flash-C0
+          path: flash/vendor_boot_fox_bisectC0.img.tar.gz
+          compression-level: 0
       - name: pack tar.gz (max compression)
         run: |
+          rm -f out/vendor_boot_fox_bisectA*.img out/vendor_boot_fox_bisectB.img
           tar -cf - -C out . | gzip -9 > serenity-bisect-UNTESTED.tar.gz
           ls -l serenity-bisect-UNTESTED.tar.gz; sha256sum serenity-bisect-UNTESTED.tar.gz
       - uses: actions/upload-artifact@v4
