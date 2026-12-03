@@ -36,3 +36,8 @@ v13: blobs/ now in repo (private); stock keystore2/vold NOT included (their libs
 - Fox's own adbd/init need the OLD libbase, so libbase is not swapped globally. Stock libbase ships as libbasx.so (soname patched) and sprdstorageproxyd / boot-service binaries have DT_NEEDED libbase.so -> libbasx.so. Stock libcutils.so replaces Fox's.
 - Offline ELF link check on merged stock+recovery tree is clean for the crypto image (except vendor.sprd.hardware.trusty-service, missing trusty-impl lib, not started).
 - Dropped the rm of $P/recovery between variant builds (it left the crypto image without terminfo/nano).
+
+## v21 (UNTESTED)
+- v20 crashed before adb. Cause found offline: stock libcutils lacks android_memset16/32, which Fox's libminuitwrp.so (graphics, loaded by recovery) needs, so recovery cannot link.
+- libcutils is no longer swapped globally. Stock libcutils ships as libcutilx.so (soname patched); only health-service example_recovery gets DT_NEEDED libcutils.so -> libcutilx.so.
+- Everything else identical to v20.
