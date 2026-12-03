@@ -1,0 +1,42 @@
+name: bisect-variants (UNTESTED)
+on:
+  workflow_dispatch:
+    inputs:
+      run_v18:
+        description: "Run id holding the v18 crypto image"
+        default: "46945543051"
+      run_v21:
+        description: "Run id holding the v21 crypto image"
+        default: "47053446791"
+permissions:
+  contents: read
+  actions: read
+jobs:
+  variants:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq lz4
+          pip install lz4
+      - name: get images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p a18 a21
+          gh run download ${{ inputs.run_v18 }} -R ${{ github.repository }} -n serenity-orangefox-UNTESTED -D a18
+          gh run download ${{ inputs.run_v21 }} -R ${{ github.repository }} -n serenity-orangefox-UNTESTED -D a21
+          find a18 a21 -name 'vendor_boot_fox_crypto.img' | xargs sha256sum
+      - name: build variants
+        run: |
+          gunzip -c stock/vendor_boot_a.img.gz > stock_vendor_boot.img
+          I18=$(find a18 -name vendor_boot_fox_crypto.img | head -1); I21=$(find a21 -name vendor_boot_fox_crypto.img | head -1)
+          mkdir -p out
+          python3 tools/variants.py stock_vendor_boot.img "$I18" "$I21" out
+          cp "$I18" out/vendor_boot_fox_v18_crypto_control.img
+          sha256sum out/*.img | tee out/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: serenity-bisect-UNTESTED
+          path: out/
