@@ -19,25 +19,25 @@ jobs:
           df -h /
       - name: download
         run: |
-          mkdir -p /mnt/fw && sudo chown $USER /mnt/fw && cd /mnt/fw
+          mkdir -p /home/runner/fw && cd /home/runner/fw
           curl -L --retry 5 -o rom.tgz "${{ github.event.inputs.url }}"
           ls -l rom.tgz; md5sum rom.tgz
           tar tzf rom.tgz | sed 's#.*/images/##' | head -80
       - name: extract images
         run: |
-          cd /mnt/fw
+          cd /home/runner/fw
           tar xzf rom.tgz --wildcards '*/images/super*' '*/images/teecfg-sign.bin' '*/images/tos-sign.bin' '*/images/vendor_boot.img' '*/images/vbmeta*' '*/images/init_boot.img' '*/images/crclist.txt' '*/images/sparsecrclist.txt' '*/flash_all.sh' || true
           rm -f rom.tgz
-          ls -lR /mnt/fw | head -50
+          ls -lR /home/runner/fw | head -50
       - name: unpack super and vendor
         run: |
-          cd /mnt/fw
+          cd /home/runner/fw
           IM=$(ls -d */images)
           ls -l $IM
           if ls $IM/super.img >/dev/null 2>&1; then simg2img $IM/super.img super.raw || cp $IM/super.img super.raw; else cat $IM/super.img.* > super.raw; fi
           python3 - <<'PY'
           import struct
-          d=open('/mnt/fw/super.raw','rb')
+          d=open('/home/runner/fw/super.raw','rb')
           d.seek(4096); g=d.read(52); assert struct.unpack_from('<I',g,0)[0]==0x616c4467, 'geometry magic'
           maxsz,slots=struct.unpack_from('<II',g,40)[0],struct.unpack_from('<I',g,44)[0]
           d.seek(12288); h=d.read(256)
@@ -54,17 +54,17 @@ jobs:
               tot=sum(ext[fe+k][0] for k in range(ne))*512
               print(nm,att,ne,tot)
               if nm in ('vendor_a','vendor','odm_a','odm','vendor_dlkm_a','vendor_dlkm'):
-                  with open('/mnt/fw/%s.img'%nm,'wb') as o:
+                  with open('/home/runner/fw/%s.img'%nm,'wb') as o:
                       for k in range(ne):
                           ns,tt,td,_=ext[fe+k]
                           assert tt==0
                           d.seek(td*512); o.write(d.read(ns*512))
           PY
           rm -f super.raw
-          ls -l /mnt/fw/*.img
+          ls -l /home/runner/fw/*.img
       - name: mount and collect
         run: |
-          cd /mnt/fw
+          cd /home/runner/fw
           mkdir -p out/images_tee
           IM=$(ls -d */images)
           cp $IM/teecfg-sign.bin $IM/tos-sign.bin out/images_tee/ 2>/dev/null || true
@@ -95,12 +95,12 @@ jobs:
           sudo bash -c "grep -rn -E 'trusty|rpmb|mmcblk0rpmb|tee' $V/etc/ueventd.rc $V/ueventd.rc 2>/dev/null" > out/ueventd_trusty_lines.txt || true
           sudo chown -R $USER out
           cat out/ueventd_trusty_lines.txt out/ueventd_find.txt; cat out/sha256.txt | head -40
-          cp /mnt/fw/*/flash_all.sh out/ 2>/dev/null || true
-          tar -cf - -C out . | gzip -9 > /mnt/fw/serenity-A17.0.5-vendor-tee.tar.gz
-          ls -l /mnt/fw/serenity-A17.0.5-vendor-tee.tar.gz
-          sha256sum /mnt/fw/serenity-A17.0.5-vendor-tee.tar.gz
+          cp /home/runner/fw/*/flash_all.sh out/ 2>/dev/null || true
+          tar -cf - -C out . | gzip -9 > /home/runner/fw/serenity-A17.0.5-vendor-tee.tar.gz
+          ls -l /home/runner/fw/serenity-A17.0.5-vendor-tee.tar.gz
+          sha256sum /home/runner/fw/serenity-A17.0.5-vendor-tee.tar.gz
       - uses: actions/upload-artifact@v4
         with:
           name: serenity-A17.0.5-vendor-tee
-          path: /mnt/fw/serenity-A17.0.5-vendor-tee.tar.gz
+          path: /home/runner/fw/serenity-A17.0.5-vendor-tee.tar.gz
           compression-level: 0
