@@ -180,6 +180,17 @@ jobs:
           (lz4 -dc "$RD" 2>/dev/null || cat "$RD") | cpio -t 2>/dev/null > /tmp/rec_files.txt || true
           wc -l /tmp/rec_files.txt
           grep -E "keymint|gatekeeper|keystore2|trusty|tee_rpc|sprdstorageproxyd|libtrusty|libgatekeeper|libhardware|libsysutils|bin/recovery|libbinder_ndk|hq_tp|_ts\.ko|vintf" /tmp/rec_files.txt | head -80 || true
+      - name: pack tar.gz (max compression)
+        if: always()
+        run: |
+          ls vendor_boot_fox_*.img >/dev/null 2>&1 && { sha256sum vendor_boot_fox_*.img > SHA256SUMS; tar -cf - vendor_boot_fox_*.img SHA256SUMS | gzip -9 > serenity-orangefox-UNTESTED.tar.gz; ls -l serenity-orangefox-UNTESTED.tar.gz; } || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: serenity-orangefox-UNTESTED-targz
+          if-no-files-found: ignore
+          compression-level: 0
+          path: serenity-orangefox-UNTESTED.tar.gz
       - uses: actions/upload-artifact@v4
         if: always()
         with:

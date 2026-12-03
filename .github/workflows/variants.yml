@@ -36,7 +36,12 @@ jobs:
           python3 tools/variants.py stock_vendor_boot.img "$I18" "$I21" out
           cp "$I18" out/vendor_boot_fox_v18_crypto_control.img
           sha256sum out/*.img | tee out/SHA256SUMS
+      - name: pack tar.gz (max compression)
+        run: |
+          tar -cf - -C out . | gzip -9 > serenity-bisect-UNTESTED.tar.gz
+          ls -l serenity-bisect-UNTESTED.tar.gz; sha256sum serenity-bisect-UNTESTED.tar.gz
       - uses: actions/upload-artifact@v4
         with:
-          name: serenity-bisect-UNTESTED
-          path: out/
+          name: serenity-bisect-UNTESTED-targz
+          path: serenity-bisect-UNTESTED.tar.gz
+          compression-level: 0
