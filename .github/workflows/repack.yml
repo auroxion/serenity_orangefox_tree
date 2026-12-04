@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       fox_run:
-        description: "build-fox run id holding the artifact fox-vendor-boot-crypto"
+        description: "build-fox run id holding the artifact fox-INTERMEDIATE-do-not-flash-vendor_boot"
         required: true
       url:
         description: "Official fastboot ROM tgz"
@@ -35,7 +35,7 @@ jobs:
       - name: get Fox image
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run download ${{ inputs.fox_run }} -R ${{ github.repository }} -n fox-vendor-boot-crypto -D fox
+        run: gh run download ${{ inputs.fox_run }} -R ${{ github.repository }} -n fox-INTERMEDIATE-do-not-flash-vendor_boot -D fox
       - name: build
         run: |
           ./build.sh --stock rom/vendor_boot.img --tsupplicant rom/tsupplicant --fox-img fox/vendor_boot_fox_crypto.img -o out/vendor_boot_fox.img

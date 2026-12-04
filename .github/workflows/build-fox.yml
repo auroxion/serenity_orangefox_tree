@@ -153,9 +153,9 @@ jobs:
           sha256sum vendor_boot_fox_crypto.img fox-ramdisk-crypto.cpio
       - uses: actions/upload-artifact@v4
         with:
-          name: fox-vendor-boot-crypto
+          name: fox-INTERMEDIATE-do-not-flash-vendor_boot
           path: vendor_boot_fox_crypto.img
       - uses: actions/upload-artifact@v4
         with:
-          name: fox-ramdisk
+          name: fox-INTERMEDIATE-do-not-flash-ramdisk
           path: fox-ramdisk-crypto.cpio
