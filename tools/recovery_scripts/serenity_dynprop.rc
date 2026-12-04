@@ -1,0 +1,5 @@
+
+# UNTESTED fastbootd fix. init turns "reboot,fastboot" into "reboot,bootloader" unless ro.boot.dynamic_partitions is true
+# (system/core init/reboot.cpp). The recovery boot does not get that property, so Fox's Reboot > Fastboot went to the bootloader.
+on early-init
+    setprop ro.boot.dynamic_partitions true

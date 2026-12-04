@@ -24,7 +24,7 @@ while [ $# -gt 0 ]; do case $1 in
   --stock) STOCK=$2; shift 2;; --tsupplicant) TSUPP=$2; shift 2;; --fox-ramdisk) RD=$2; shift 2;; --fox-img) FIMG=$2; shift 2;;
   --overlay) OV=$2; shift 2;; --overlay-extra) OVX=$2; shift 2;; -o) OUT=$2; shift 2;;
   --add-file) PASS+=(--add-file "$2"); shift 2;;
-  --no-keystore-patch|--no-vintf-fix|--no-fstab-split|--no-prodnv|--no-marks|--no-health-fix) PASS+=("$1"); shift;;
+  --no-keystore-patch|--no-vintf-fix|--no-fstab-split|--no-prodnv|--no-marks|--no-health-fix|--no-dynprop) PASS+=("$1"); shift;;
   -h|--help) sed -n 2,26p "$0"; exit 0;; *) echo "unknown option $1"; exit 2;; esac; done
 [ -f "$STOCK" ] || { echo "need --stock"; exit 2; }
 [ -n "$RD$FIMG" ] || { echo "need --fox-ramdisk or --fox-img"; exit 2; }

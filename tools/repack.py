@@ -12,6 +12,7 @@ Fixes (each can be switched off):
   fstab       libfstab-format /etc/recovery.fstab (misc only) + TWRP-format /etc/twrp.fstab for OrangeFox
   prodnv      mount prodnv rw, start the prodnv storage proxy (second half of serenity_late.sh)
   health-fix  undeclare the AIDL IHealth (its stock service cannot link), start Fox's own HIDL health@2.1 service (battery level)
+  dynprop     set ro.boot.dynamic_partitions=true at early-init so Reboot > Fastboot enters userspace fastbootd, not the bootloader
   marks       FOXMARK kmsg progress markers in init.recovery.serenity.rc
 """
 import sys,os,argparse,subprocess,tempfile,hashlib
@@ -24,7 +25,7 @@ ap=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescr
 ap.add_argument('--stock',required=True); ap.add_argument('--fox-img',required=True)
 ap.add_argument('--out',required=True,help='output vendor_boot image path')
 ap.add_argument('--tsupplicant',help='path to the ROM vendor/bin/tsupplicant')
-for n in ('keystore-patch','vintf-fix','fstab-split','prodnv','marks','health-fix'):
+for n in ('keystore-patch','vintf-fix','fstab-split','prodnv','marks','health-fix','dynprop'):
     ap.add_argument('--no-'+n,action='store_true',help='skip this fix')
 ap.add_argument('--add-file',action='append',default=[],metavar='RAMDISK_PATH=LOCAL_FILE',
                 help='add or replace a file in the recovery ramdisk, e.g. system/etc/foo=./foo (repeatable)')
@@ -54,6 +55,7 @@ scripts=['serenity_tee_prep.sh','serenity_tsupp.sh','serenity_tee_diag.sh']
 scripts.append('serenity_late.sh')
 t+=tee
 if not a.no_health_fix: t+=open(os.path.join(SCRIPTS,'serenity_health.rc')).read()
+if not a.no_dynprop: t+=open(os.path.join(SCRIPTS,'serenity_dynprop.rc')).read()
 rc[2]=t.encode()
 if a.tsupplicant:
     add('vendor/bin/tsupplicant',open(a.tsupplicant,'rb').read(),0o755)
