@@ -1,0 +1,6 @@
+
+# UNTESTED battery fix. The stock A17 AIDL health service (vendor.health-default) crashes at link time in recovery:
+# "cannot locate symbol AIBinder_Class_setTransactionCodeToFunctionNameMap referenced by android.hardware.health-V5-ndk.so"
+# (OrangeFox's A14 libbinder_ndk lacks it). Fox's own HIDL health@2.1 service ships in the ramdisk but is never started.
+on property:hwservicemanager.ready=true
+    start health-hal-2-1
