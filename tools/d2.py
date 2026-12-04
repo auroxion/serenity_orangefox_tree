@@ -26,7 +26,7 @@ def add(name,data,mode):
             d=[cur,[0,0o040755,0,0,2,0,0,0,0,0,0,0,0],b''];D.append(d);ix[cur]=d
     e=[name,[0,0o100000|mode,0,0,1,0,len(data),0,0,0,0,0,0],data];D.append(e);ix[name]=e
 add('vendor/bin/tsupplicant',open(os.environ['D2_TSUPP'],'rb').read(),0o755)
-for n in ('serenity_tee_prep.sh','serenity_tsupp.sh','serenity_tee_diag.sh'):
+for n in ('serenity_tee_prep.sh','serenity_tsupp.sh','serenity_tee_diag.sh','serenity_late.sh'):
     add('system/bin/'+n,open(os.path.join(HERE,'d2',n),'rb').read(),0o755)
 
 # D3 patch (UNTESTED): Fox's A14-era keystore2 only knows KeyMint hal_version 100/200/300; the A17 vendor TA reports 500
@@ -60,5 +60,5 @@ print('twrp.fstab added, recovery.fstab now libfstab-format')
 # owner 0:0 on everything
 for e in D:
     e[1]=list(e[1]);e[1][2]=0;e[1][3]=0
-repack(D,'vendor_boot_fox_D5.img')
+repack(D,'vendor_boot_fox_D6.img')
 print('D2 entries',len(D))
