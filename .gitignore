@@ -4,3 +4,4 @@ out/
 *.img
 *.tar.gz
 tee_cache/
+__pycache__/
