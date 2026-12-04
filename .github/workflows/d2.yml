@@ -108,17 +108,17 @@ jobs:
           mkdir -p a18 a21
           gh run download ${{ inputs.run_v18 }} -R ${{ github.repository }} -n serenity-orangefox-UNTESTED -D a18
           gh run download ${{ inputs.run_v21 }} -R ${{ github.repository }} -n serenity-orangefox-UNTESTED -D a21
-      - name: build D2
+      - name: build D3 (D2 + keystore2 hal_version 500 patch)
         run: |
           gunzip -c stock/vendor_boot_a.img.gz > stock_vendor_boot.img
           I18=$(find a18 -name vendor_boot_fox_crypto.img | head -1); I21=$(find a21 -name vendor_boot_fox_crypto.img | head -1)
           mkdir -p out
           sha256sum tee_cache/tsupplicant; D2_TSUPP=$GITHUB_WORKSPACE/tee_cache/tsupplicant python3 tools/d2.py stock_vendor_boot.img "$I18" "$I21" out
           sha256sum out/*.img | tee out/SHA256SUMS
-          tar -cf - -C out vendor_boot_fox_D2.img | gzip -9 > vendor_boot_fox_D2.img.tar.gz
-          ls -l vendor_boot_fox_D2.img.tar.gz; sha256sum vendor_boot_fox_D2.img.tar.gz
+          tar -cf - -C out vendor_boot_fox_D3.img | gzip -9 > vendor_boot_fox_D3.img.tar.gz
+          ls -l vendor_boot_fox_D3.img.tar.gz; sha256sum vendor_boot_fox_D3.img.tar.gz
       - uses: actions/upload-artifact@v4
         with:
-          name: flash-D2
-          path: vendor_boot_fox_D2.img.tar.gz
+          name: flash-D3
+          path: vendor_boot_fox_D3.img.tar.gz
           compression-level: 0

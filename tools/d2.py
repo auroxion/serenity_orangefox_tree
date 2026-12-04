@@ -28,8 +28,17 @@ def add(name,data,mode):
 add('vendor/bin/tsupplicant',open(os.environ['D2_TSUPP'],'rb').read(),0o755)
 for n in ('serenity_tee_prep.sh','serenity_tsupp.sh','serenity_tee_diag.sh'):
     add('system/bin/'+n,open(os.path.join(HERE,'d2',n),'rb').read(),0o755)
+
+# D3 patch (UNTESTED): Fox's A14-era keystore2 only knows KeyMint hal_version 100/200/300; the A17 vendor TA reports 500
+# (keystore2 log: "unexpected hal_version Some(500) ... HARDWARE_TYPE_UNAVAILABLE"). Make the 300 branch accept 500:
+# file offset 0x12feac: cmp w23,#0x12c (0x7104b2ff) -> cmp w23,#0x1f4 (0x7107d2ff).
+ks=ix['system/bin/keystore2']
+OFF=0x12feac
+assert bytes(ks[2][OFF:OFF+4])==bytes.fromhex('ffb20471'),'keystore2 differs from the analysed binary: '+ks[2][OFF:OFF+4].hex()
+ks[2]=bytes(ks[2][:OFF])+bytes.fromhex('ffd20771')+bytes(ks[2][OFF+4:])
+print('keystore2 patched: hal_version 500 accepted via the 300 branch')
 # owner 0:0 on everything
 for e in D:
     e[1]=list(e[1]);e[1][2]=0;e[1][3]=0
-repack(D,'vendor_boot_fox_D2.img')
+repack(D,'vendor_boot_fox_D3.img')
 print('D2 entries',len(D))
