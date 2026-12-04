@@ -11,7 +11,7 @@ Fixes (each can be switched off):
   vintf       system/etc/vintf/manifest fragments: type="device" -> type="framework"
   fstab       libfstab-format /etc/recovery.fstab (misc only) + TWRP-format /etc/twrp.fstab for OrangeFox
   prodnv      mount prodnv rw, start the prodnv storage proxy (second half of serenity_late.sh)
-  health-fix  start Fox's own HIDL health@2.1 service (battery level in the status bar)
+  health-fix  undeclare the AIDL IHealth (its stock service cannot link), start Fox's own HIDL health@2.1 service (battery level)
   marks       FOXMARK kmsg progress markers in init.recovery.serenity.rc
 """
 import sys,os,argparse,subprocess,tempfile,hashlib
@@ -99,6 +99,13 @@ if BS not in ix:
         b=bytes(st[0][2]); assert b.count(b'libbase.so\0')==1
         add(BS,b.replace(b'libbase.so\0',b'libbasx.so\0'),0o755); print('added',BS,'from stock vendor_boot')
     else: print('WARNING: Unisoc boot-service not in the stock vendor_boot either; supply it with --add-file')
+if not a.no_health_fix:
+    # recovery calls AServiceManager_isDeclared(IHealth/default) and, when it is declared, waits for the AIDL service forever
+    # (the stock A17 AIDL health service cannot link against Fox's libbinder_ndk). Undeclare it and silence its service so
+    # recovery falls back to the HIDL health@2.1 service that ships in the ramdisk and is started by serenity_health.rc.
+    add('system/etc/vintf/manifest/android.hardware.health-service.example.xml',b'<manifest version="1.0" type="framework">\n</manifest>\n',0o644)
+    add('system/etc/init/android.hardware.health-service.example_recovery.rc',b'# disabled by serenity repack (health-fix): AIDL health service cannot link in this recovery\n',0o644)
+    print('health-fix: AIDL IHealth undeclared, stock AIDL health service rc emptied')
 for spec in a.add_file:
     name,_,src=spec.partition('='); assert name and src,spec
     add(name,open(src,'rb').read(),0o755 if '/bin/' in name else 0o644); print('added',name)
