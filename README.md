@@ -27,5 +27,5 @@ storage proxies (rpmb, ns, teens, prodnv) and tsupplicant boot wiring. Decryptio
 
 ## Known bugs
 - Flashlight: no sysfs node, not working
-- DPI/scaling is off (theme scaled for the wrong density)
+- MTP does not work (use adb)
 - Battery icon in the status bar does not show (the battery node itself works)
