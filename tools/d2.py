@@ -37,8 +37,19 @@ OFF=0x12feac
 assert bytes(ks[2][OFF:OFF+4])==bytes.fromhex('ffb20471'),'keystore2 differs from the analysed binary: '+ks[2][OFF:OFF+4].hex()
 ks[2]=bytes(ks[2][:OFF])+bytes.fromhex('ffd20771')+bytes(ks[2][OFF+4:])
 print('keystore2 patched: hal_version 500 accepted via the 300 branch')
+
+# D4 patch (UNTESTED): servicemanager/hwservicemanager fail to parse the FRAMEWORK manifest because three fragments under
+# system/etc/vintf/manifest/ are type="device" ("Cannot add a device manifest to a framework manifest"), so keystore2 cannot
+# register ("Could not find android.system.keystore2.IKeystoreService/default in the VINTF manifest"). Make them framework fragments.
+nfix=0
+for e in D:
+    if e[0].startswith('system/etc/vintf/manifest/') and e[0].endswith('.xml') and b'type="device"' in e[2]:
+        t=e[2].replace(b'<manifest version="8.0" type="device">',b'<manifest version="1.0" type="framework">')
+        assert b'type="device"' not in t,e[0]
+        e[2]=t; e[1]=list(e[1]); e[1][6]=len(t); nfix+=1; print('vintf fragment -> framework:',e[0])
+assert nfix>=1,'no device-type fragments found, binary layout changed'
 # owner 0:0 on everything
 for e in D:
     e[1]=list(e[1]);e[1][2]=0;e[1][3]=0
-repack(D,'vendor_boot_fox_D3.img')
+repack(D,'vendor_boot_fox_D4.img')
 print('D2 entries',len(D))
