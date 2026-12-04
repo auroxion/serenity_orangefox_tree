@@ -1,4 +1,4 @@
-# UNTESTED DRAFT. Builds OrangeFox ramdisk for serenity, then repacks into the stock vendor_boot.
+# UNTESTED. Builds OrangeFox for serenity. Downloads the official ROM in CI (nothing proprietary is stored in the repo).
 name: build-orangefox-serenity
 on:
   workflow_dispatch:
@@ -6,45 +6,20 @@ on:
       fox_branch:
         description: "OrangeFox sync branch: 14.1 (experimental), 16.0 (newest, documented), 12.1. None is Android 17 specific."
         default: "14.1"
-      use_blobs:
-        description: "Use the private blobs from the repo folder blobs/ (decryption/touch). Default false for the first boot test."
-        type: boolean
-        default: false
+      url:
+        description: "Official fastboot ROM tgz (Xiaomi CDN)"
+        default: "https://bn.d.miui.com/A17.0.5.0.XGWMIXM/serenity_global-images-A17.0.5.0.XGWMIXM-user-20261124.0000.00-17.0-global-eb092845e7.tgz"
       variants:
         description: "Space separated build variants: 'nocrypto crypto', 'crypto' or 'nocrypto'."
-        default: "nocrypto crypto"
+        default: "crypto"
 jobs:
   build:
     permissions:
-      contents: write
+      contents: read
     runs-on: ubuntu-22.04
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
-      - name: Heartbeat (pushes resource usage to buildlogs every 2 min, to see why a runner dies)
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          cat > /tmp/hb.sh <<'HB'
-          #!/bin/bash
-          URL="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
-          while true; do
-            sleep 120
-            {
-              date -u; echo "--- df"; df -h / /mnt 2>&1; echo "--- free"; free -m; echo "--- load"; cat /proc/loadavg
-              echo "--- top mem"; ps aux --sort=-rss | head -6 | cut -c1-200
-              echo "--- ci.log tail"; tail -n 40 "$HOME/ci.log" 2>/dev/null | cut -c1-250
-            } 2>&1 | sed -E 's#(x-access-token:)[^@]*@#\1***@#g' > /tmp/hb.txt
-            rm -rf /tmp/hbrepo
-            if git clone -q --depth 1 -b buildlogs "$URL" /tmp/hbrepo 2>/dev/null; then
-              mkdir -p /tmp/hbrepo/logs && cp /tmp/hb.txt "/tmp/hbrepo/logs/heartbeat-${RUN_ID}.txt"
-              ( cd /tmp/hbrepo && git config user.name ci && git config user.email ci@example.com && git add logs && git commit -q -m "hb ${RUN_ID}" && git push -q origin buildlogs ) >/dev/null 2>&1
-            fi
-          done
-          HB
-          chmod +x /tmp/hb.sh
-          REPO="${{ github.repository }}" RUN_ID="${{ github.run_id }}" nohup setsid /tmp/hb.sh >/dev/null 2>&1 &
-          echo started heartbeat
       - name: Free disk space
         run: |
           exec > >(tee -a "$HOME/ci.log") 2>&1
@@ -62,6 +37,10 @@ jobs:
           mkdir -p ~/bin; curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo > ~/bin/repo; chmod +x ~/bin/repo
           echo "$HOME/bin" >> "$GITHUB_PATH"
           export PATH="$HOME/bin:$PATH"; command -v repo; repo --version | head -2
+      - name: Fetch blobs, tsupplicant and stock vendor_boot from the official ROM
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq erofs-utils android-sdk-libsparse-utils
+          tools/fetch_rom.sh --url "${{ inputs.url }}" "$HOME/rom"
       - name: Sync OrangeFox
         run: |
           exec > >(tee -a "$HOME/ci.log") 2>&1
@@ -96,22 +75,11 @@ jobs:
           cp device/xiaomi/serenity/patch/graphics_drm.cpp "$F"
           cmp -s "$F" /tmp/graphics_drm.cpp.orig && echo "WARNING: file identical to original" || echo "graphics_drm.cpp replaced"
           grep -c "drmModeAtomicCommit" "$F" || true
-      - name: Add private blobs from repo (only when use_blobs is true)
-        if: ${{ inputs.use_blobs }}
+      - name: Add blobs from the ROM
         run: |
-          exec > >(tee -a "$HOME/ci.log") 2>&1
-          test -d blobs || { echo "folder blobs/ missing in repo"; exit 1; }
           R=~/fox/src/device/xiaomi/serenity/recovery/root
-          mkdir -p "$R" && cp -r blobs/. "$R"/
-          mkdir -p "$R/lib/modules" && cp "$R"/vendor_dlkm/lib/modules/*.ko "$R/lib/modules/" || true
-      - name: Blob-free build note
-        if: ${{ !inputs.use_blobs }}
-        run: |
-          exec > >(tee -a "$HOME/ci.log") 2>&1
-          # modules.load.recovery would list touch .ko files that are absent: drop them
-          cd ~/fox/src/device/xiaomi/serenity
-          grep -v -E "hq_tp|trusty_tui|sprd_touchscreen_ts|_ts.ko" modules.load.recovery > m.tmp && mv m.tmp modules.load.recovery
-          sed -i '/^on property:ro.crypto.state=encrypted/,$d' recovery/root/init.recovery.serenity.rc
+          mkdir -p "$R" && cp -r ~/rom/blobs/. "$R"/
+          mkdir -p "$R/lib/modules" && cp "$R"/vendor_dlkm/lib/modules/*.ko "$R/lib/modules/"
       - name: Build
         env:
           VARIANTS: ${{ inputs.variants }}
@@ -155,8 +123,7 @@ jobs:
       - name: Repack into stock vendor_boot
         run: |
           exec > >(tee -a "$HOME/ci.log") 2>&1
-          test -f stock/vendor_boot_a.img.gz || { echo "missing stock/vendor_boot_a.img.gz in repo"; exit 1; }
-          gunzip -c stock/vendor_boot_a.img.gz > stock_vendor_boot.img
+          cp ~/rom/vendor_boot.img stock_vendor_boot.img
           ls -l stock_vendor_boot.img   # must be 104857600 bytes
           test "$(stat -c %s stock_vendor_boot.img)" = 104857600
           P=~/fox/src/out/target/product/serenity
@@ -173,50 +140,22 @@ jobs:
           fi
           echo "using $RD"; test -n "$RD" && ls -l "$RD" && head -c 8 "$RD" | xxd
           for V in nocrypto crypto; do
-            if [ -s ~/rd/$V.cpio ]; then python3 patch_rd.py ~/rd/$V.cpio device/xiaomi/serenity/patch/rd_overlay ~/rd/$V.patched.cpio && python3 repack_vendor_boot.py stock_vendor_boot.img ~/rd/$V.patched.cpio vendor_boot_fox_$V.img; ls -l vendor_boot_fox_$V.img; sha256sum vendor_boot_fox_$V.img; else echo "NO RAMDISK FOR VARIANT $V"; fi
+            if [ -s ~/rd/$V.cpio ]; then rm -rf ~/ov && cp -r device/xiaomi/serenity/patch/rd_overlay ~/ov && cp -r ~/rom/overlay/. ~/ov/ && python3 tools/patch_rd.py ~/rd/$V.cpio ~/ov ~/rd/$V.patched.cpio && python3 tools/repack_vendor_boot.py stock_vendor_boot.img ~/rd/$V.patched.cpio vendor_boot_fox_$V.img; ls -l vendor_boot_fox_$V.img; sha256sum vendor_boot_fox_$V.img; else echo "NO RAMDISK FOR VARIANT $V"; fi
           done
           ls vendor_boot_fox_*.img
           echo "--- CRYPTO CHECK: decrypt-related files inside the recovery fragment"
           (lz4 -dc "$RD" 2>/dev/null || cat "$RD") | cpio -t 2>/dev/null > /tmp/rec_files.txt || true
           wc -l /tmp/rec_files.txt
           grep -E "keymint|gatekeeper|keystore2|trusty|tee_rpc|sprdstorageproxyd|libtrusty|libgatekeeper|libhardware|libsysutils|bin/recovery|libbinder_ndk|hq_tp|_ts\.ko|vintf" /tmp/rec_files.txt | head -80 || true
-      - name: pack tar.gz (max compression)
-        if: always()
+      - name: pack
         run: |
-          ls vendor_boot_fox_*.img >/dev/null 2>&1 && { sha256sum vendor_boot_fox_*.img > SHA256SUMS; tar -cf - vendor_boot_fox_*.img SHA256SUMS | gzip -9 > serenity-orangefox-UNTESTED.tar.gz; ls -l serenity-orangefox-UNTESTED.tar.gz; } || true
+          cp ~/rd/crypto.patched.cpio fox-ramdisk-crypto.cpio
+          sha256sum vendor_boot_fox_crypto.img fox-ramdisk-crypto.cpio
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: serenity-orangefox-UNTESTED-targz
-          if-no-files-found: ignore
-          compression-level: 0
-          path: serenity-orangefox-UNTESTED.tar.gz
+          name: fox-vendor-boot-crypto
+          path: vendor_boot_fox_crypto.img
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: serenity-orangefox-UNTESTED
-          if-no-files-found: warn
-          path: |
-            vendor_boot_fox_nocrypto.img
-            vendor_boot_fox_crypto.img
-            /home/runner/fox/src/out/target/product/serenity/OrangeFox-*.zip
-      - name: Publish text log to branch buildlogs
-        if: always()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set +e
-          N=logs/run-${{ github.run_id }}-attempt-${{ github.run_attempt }}.txt
-          URL="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
-          rm -rf /tmp/bl
-          if git clone -q --depth 1 -b buildlogs "$URL" /tmp/bl; then cd /tmp/bl; else
-            git clone -q --depth 1 "$URL" /tmp/bl && cd /tmp/bl && git checkout -q --orphan buildlogs && git rm -rq -f . ; fi
-          mkdir -p logs
-          {
-            echo "run ${{ github.run_id }} attempt ${{ github.run_attempt }} sha ${{ github.sha }} job status ${{ job.status }}"
-            echo "=== HEAD (first 300 lines) ==="; head -n 300 "$HOME/ci.log"
-            echo; echo "=== KEY LINES (last 150) ==="; grep -n -i -E "trying lunch|lunch ok|release config|error|failed|FAILED|No rule|cannot|No such|using |Fox outputs|vendor_ramdisk" "$HOME/ci.log" | tail -n 150 | cut -c1-300
-            echo; echo "=== TAIL (last 700 lines) ==="; tail -n 700 "$HOME/ci.log"
-          } 2>&1 | sed -E 's#(x-access-token:)[^@]*@#\1***@#g' > "$N"
-          git config user.name ci; git config user.email ci@example.com
-          git add logs && git commit -q -m "log run ${{ github.run_id }}" && git push -q origin buildlogs
+          name: fox-ramdisk
+          path: fox-ramdisk-crypto.cpio

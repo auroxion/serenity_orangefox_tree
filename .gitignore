@@ -1,0 +1,6 @@
+blobs/
+stock/
+out/
+*.img
+*.tar.gz
+tee_cache/

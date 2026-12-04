@@ -1,0 +1,48 @@
+name: repack
+# UNTESTED. Takes the crypto Fox vendor_boot from a build-fox run, fetches the official ROM (cached per url), applies the
+# serenity fixes (tools/repack.py via build.sh) and uploads a flashable vendor_boot tar.gz. Nothing proprietary is stored in the repo.
+permissions:
+  contents: read
+  actions: read
+on:
+  workflow_dispatch:
+    inputs:
+      fox_run:
+        description: "build-fox run id holding the artifact fox-vendor-boot-crypto"
+        required: true
+      url:
+        description: "Official fastboot ROM tgz"
+        default: "https://bn.d.miui.com/A17.0.5.0.XGWMIXM/serenity_global-images-A17.0.5.0.XGWMIXM-user-20261124.0000.00-17.0-global-eb092845e7.tgz"
+jobs:
+  repack:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: cache of ROM-derived files (keyed by ROM url and fetch script)
+        id: rom
+        uses: actions/cache@v4
+        with:
+          path: rom
+          key: rom-${{ github.event.inputs.url }}-${{ hashFiles('tools/fetch_rom.sh', 'tools/blobs.list', 'tools/unpack_super.py') }}
+      - name: fetch from ROM
+        if: steps.rom.outputs.cache-hit != 'true'
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android || true
+          sudo apt-get update -qq && sudo apt-get install -y -qq erofs-utils android-sdk-libsparse-utils
+          tools/fetch_rom.sh --url "${{ github.event.inputs.url }}" rom
+      - name: deps
+        run: sudo apt-get install -y -qq lz4 && pip install lz4
+      - name: get Fox image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download ${{ inputs.fox_run }} -R ${{ github.repository }} -n fox-vendor-boot-crypto -D fox
+      - name: build
+        run: |
+          ./build.sh --stock rom/vendor_boot.img --tsupplicant rom/tsupplicant --fox-img fox/vendor_boot_fox_crypto.img -o out/vendor_boot_fox.img
+          tar -cf - -C out vendor_boot_fox.img | gzip -9 > vendor_boot_fox.img.tar.gz
+          sha256sum out/vendor_boot_fox.img vendor_boot_fox.img.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flash-vendor_boot
+          path: vendor_boot_fox.img.tar.gz
+          compression-level: 0
