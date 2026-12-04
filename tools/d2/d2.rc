@@ -15,6 +15,13 @@ service vendor.tsupplicant_rec /system/bin/sh /system/bin/serenity_tsupp.sh
     disabled
     seclabel u:r:recovery:s0
 
+service vendor.prodproxy_rec /vendor/bin/sprdstorageproxyd -f prodnv -d /dev/trusty-ipc-dev0 -p /mnt/vendor/prodnv/productinfo/sprd_ss
+    user root
+    group system
+    disabled
+    oneshot
+    seclabel u:r:tee:s0
+
 service serenity_late /system/bin/sh /system/bin/serenity_late.sh
     user root
     group root

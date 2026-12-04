@@ -21,3 +21,20 @@ setprop ctl.restart vendor.teensproxy
 sleep 3
 echo "late: proxies (re)started $(date)" >> $LOG
 echo "<2>SERENITY_TEE late: proxies (re)started" > /dev/kmsg
+# ---- D7 (UNTESTED): stock Android runs a 4th proxy: sprdstorageproxyd -f prodnv -p /mnt/vendor/prodnv/productinfo/sprd_ss (mmcblk0p1).
+# We never ran it; gatekeeper's "TN" storage session times out. Back up prodnv (5 MB) first, mount it rw, start the proxy.
+PN=/dev/block/by-name/prodnv; [ -b $PN ] || PN=/dev/block/mmcblk0p1
+dd if=$PN of=/tmp/prodnv_backup.img bs=1M 2>>$LOG; ls -l /tmp/prodnv_backup.img >> $LOG 2>&1
+mkdir -p /mnt/vendor/prodnv
+if ! grep -q ' /mnt/vendor/prodnv ' /proc/mounts; then
+  mount -t ext4 -o rw,nosuid,nodev,noatime $PN /mnt/vendor/prodnv >> $LOG 2>&1 || echo "late: prodnv mount FAILED" >> $LOG
+fi
+echo "late: prodnv mounts: $(grep prodnv /proc/mounts)" >> $LOG
+mkdir -p /mnt/vendor/prodnv/productinfo/sprd_ss
+chown system:system /mnt/vendor/prodnv/productinfo/sprd_ss 2>/dev/null
+chmod 0770 /mnt/vendor/prodnv/productinfo/sprd_ss 2>/dev/null
+ls -laZ /mnt/vendor/prodnv/productinfo /mnt/vendor/prodnv/productinfo/sprd_ss >> $LOG 2>&1
+setprop ctl.start vendor.prodproxy_rec
+sleep 2
+echo "late: prodproxy started $(date)" >> $LOG
+echo "<2>SERENITY_TEE late: prodproxy started" > /dev/kmsg

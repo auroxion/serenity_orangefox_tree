@@ -60,5 +60,5 @@ print('twrp.fstab added, recovery.fstab now libfstab-format')
 # owner 0:0 on everything
 for e in D:
     e[1]=list(e[1]);e[1][2]=0;e[1][3]=0
-repack(D,'vendor_boot_fox_D6.img')
+repack(D,'vendor_boot_fox_D7.img')
 print('D2 entries',len(D))
