@@ -48,8 +48,17 @@ for e in D:
         assert b'type="device"' not in t,e[0]
         e[2]=t; e[1]=list(e[1]); e[1][6]=len(t); nfix+=1; print('vintf fragment -> framework:',e[0])
 assert nfix>=1,'no device-type fragments found, binary layout changed'
+# D5 patch (UNTESTED): android.hardware.boot-service.default_recovery (IBootControl) aborts: libfstab reads /etc/recovery.fstab and
+# wants 5 fields (src mnt type mnt_flags fs_mgr_flags), Fox's file is TWRP style (4 fields) -> "expected 5 fields, got 4",
+# so IBootControl never registers and recovery blocks forever ("Waited one second for android.hardware.boot.IBootControl/default").
+# Fox reads /etc/twrp.fstab first (string present in the recovery binary), so move the TWRP-style file there and give libfstab a valid one.
+rf=ix['system/etc/recovery.fstab']
+add('system/etc/twrp.fstab',bytes(rf[2]),0o644)
+aosp=b'/dev/block/by-name/misc /misc emmc defaults defaults\n'
+add('system/etc/recovery.fstab',aosp,0o644)
+print('twrp.fstab added, recovery.fstab now libfstab-format')
 # owner 0:0 on everything
 for e in D:
     e[1]=list(e[1]);e[1][2]=0;e[1][3]=0
-repack(D,'vendor_boot_fox_D4.img')
+repack(D,'vendor_boot_fox_D5.img')
 print('D2 entries',len(D))
