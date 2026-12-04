@@ -23,9 +23,8 @@ tools/fetch_rom.sh --url <official ROM tgz> rom      # or --rom file.tgz; option
 If your stock vendor_boot is your own dump, pass that as `--stock` instead (the ROM's may differ in modules).
 
 Applied by default: keystore2 binary patch (KeyMint hal_version 500), framework vintf fragments, libfstab recovery.fstab,
-storage proxies (rpmb, ns, teens, prodnv) and tsupplicant boot wiring. Decryption with a PIN worked on the author's device.
+storage proxies (rpmb, ns, teens, prodnv), tsupplicant boot wiring and a health fix (AIDL IHealth undeclared so recovery uses HIDL health@2.1; battery % shows). Decryption with a PIN worked on the author's device.
 
 ## Known bugs
 - Flashlight: no sysfs node, not working
 - MTP does not work (use adb)
-- Battery icon in the status bar does not show (the battery node itself works)
