@@ -1,0 +1,31 @@
+
+# ---- D2 (UNTESTED): real-vendor TA firmware + tsupplicant (the TA loader) ----
+service serenity_tee_prep /system/bin/sh /system/bin/serenity_tee_prep.sh
+    user root
+    group root
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+service vendor.tsupplicant_rec /system/bin/sh /system/bin/serenity_tsupp.sh
+    class early_hal
+    user root
+    group root system
+    setenv LD_LIBRARY_PATH /vendor/lib64:/system/lib64
+    disabled
+    seclabel u:r:recovery:s0
+
+service serenity_tee_diag /system/bin/sh /system/bin/serenity_tee_diag.sh
+    user root
+    group root
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+on boot
+    write /dev/kmsg "<2>SERENITY_TEE D2 boot sequence start"
+    exec_start serenity_tee_prep
+    start vendor.rpmbproxy_rec
+    start vendor.nsproxy_rec
+    start vendor.tsupplicant_rec
+    start serenity_tee_diag

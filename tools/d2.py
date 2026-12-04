@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""UNTESTED. D2 = C2 (v21 file set, owner 0:0, lib fixes, FOXMARK) + tsupplicant wired into boot with real-vendor firmware bind.
+usage: d2.py stock_vendor_boot.img v18_crypto.img v21_crypto.img outdir"""
+import sys,os
+HERE=os.path.dirname(os.path.abspath(__file__))
+src=open(os.path.join(HERE,'variants.py')).read().split('os.makedirs(out')[0]
+exec(compile(src,'variants_head','exec'))
+os.makedirs(out,exist_ok=True)
+E21=parse(fragment(i21))
+D=[list(e) for e in E21]; fix_modes(D); addmark(D)
+ix=idx(D)
+rc=ix['init.recovery.serenity.rc']
+t=rc[2].decode()
+for l in ('    start vendor.rpmbproxy_rec\n','    start vendor.nsproxy_rec\n'):
+    assert t.count(l)==1,l
+    t=t.replace(l,'')
+t+=open(os.path.join(HERE,'d2','d2.rc')).read()
+rc[2]=t.encode()
+def add(name,data,mode):
+    if name in ix:
+        ix[name][2]=data; ix[name][1]=list(ix[name][1]); ix[name][1][6]=len(data); ix[name][1][1]=(ix[name][1][1]&0o170000)|mode; return
+    parts=name.split('/')[:-1];cur=''
+    for q in parts:
+        cur=cur+'/'+q if cur else q
+        if cur not in ix:
+            d=[cur,[0,0o040755,0,0,2,0,0,0,0,0,0,0,0],b''];D.append(d);ix[cur]=d
+    e=[name,[0,0o100000|mode,0,0,1,0,len(data),0,0,0,0,0,0],data];D.append(e);ix[name]=e
+add('vendor/bin/tsupplicant',open(os.environ['D2_TSUPP'],'rb').read(),0o755)
+for n in ('serenity_tee_prep.sh','serenity_tsupp.sh','serenity_tee_diag.sh'):
+    add('system/bin/'+n,open(os.path.join(HERE,'d2',n),'rb').read(),0o755)
+# owner 0:0 on everything
+for e in D:
+    e[1]=list(e[1]);e[1][2]=0;e[1][3]=0
+repack(D,'vendor_boot_fox_D2.img')
+print('D2 entries',len(D))
