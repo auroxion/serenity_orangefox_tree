@@ -21,25 +21,36 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: cache of the TEE loader (keyed by ROM url)
+        id: tee
+        uses: actions/cache@v4
+        with:
+          path: tee_cache
+          key: tee-loader-${{ github.event.inputs.url }}
       - name: tools
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq erofs-utils android-sdk-libsparse-utils lz4 && pip install lz4
+        if: steps.tee.outputs.cache-hit != 'true'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq erofs-utils android-sdk-libsparse-utils
       - name: free disk
+        if: steps.tee.outputs.cache-hit != 'true'
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android || true
           df -h /
       - name: download
+        if: steps.tee.outputs.cache-hit != 'true'
         run: |
           mkdir -p /home/runner/fw && cd /home/runner/fw
           curl -L --retry 5 -o rom.tgz "${{ github.event.inputs.url }}"
           ls -l rom.tgz; md5sum rom.tgz
           tar tzf rom.tgz | sed 's#.*/images/##' | head -80
       - name: extract images
+        if: steps.tee.outputs.cache-hit != 'true'
         run: |
           cd /home/runner/fw
           tar xzf rom.tgz --wildcards '*/images/super*' '*/images/teecfg-sign.bin' '*/images/tos-sign.bin' '*/images/vendor_boot.img' '*/images/vbmeta*' '*/images/init_boot.img' '*/images/crclist.txt' '*/images/sparsecrclist.txt' '*/flash_all.sh' || true
           rm -f rom.tgz
           ls -lR /home/runner/fw | head -50
       - name: unpack super and vendor
+        if: steps.tee.outputs.cache-hit != 'true'
         run: |
           cd /home/runner/fw
           IM=$(ls -d */images)
@@ -73,6 +84,7 @@ jobs:
           rm -f super.raw
           ls -l /home/runner/fw/*.img
       - name: take tsupplicant only (and show conf)
+        if: steps.tee.outputs.cache-hit != 'true'
         run: |
           set +e
           cd /home/runner/fw
@@ -84,8 +96,11 @@ jobs:
           ls -l m_vendor/firmware | head -30
           sha256sum /home/runner/fw/tsupplicant
           readelf -d /home/runner/fw/tsupplicant | grep NEEDED
+          mkdir -p $GITHUB_WORKSPACE/tee_cache; cp /home/runner/fw/tsupplicant $GITHUB_WORKSPACE/tee_cache/tsupplicant; cp m_vendor/etc/tsupplicant.conf $GITHUB_WORKSPACE/tee_cache/ 2>/dev/null
           sudo umount m_vendor; rm -f *.img
           test -s /home/runner/fw/tsupplicant
+      - name: build deps
+        run: sudo apt-get install -y -qq lz4 && pip install lz4
       - name: get Fox images
         env:
           GH_TOKEN: ${{ github.token }}
@@ -98,7 +113,7 @@ jobs:
           gunzip -c stock/vendor_boot_a.img.gz > stock_vendor_boot.img
           I18=$(find a18 -name vendor_boot_fox_crypto.img | head -1); I21=$(find a21 -name vendor_boot_fox_crypto.img | head -1)
           mkdir -p out
-          D2_TSUPP=/home/runner/fw/tsupplicant python3 tools/d2.py stock_vendor_boot.img "$I18" "$I21" out
+          sha256sum tee_cache/tsupplicant; D2_TSUPP=$GITHUB_WORKSPACE/tee_cache/tsupplicant python3 tools/d2.py stock_vendor_boot.img "$I18" "$I21" out
           sha256sum out/*.img | tee out/SHA256SUMS
           tar -cf - -C out vendor_boot_fox_D2.img | gzip -9 > vendor_boot_fox_D2.img.tar.gz
           ls -l vendor_boot_fox_D2.img.tar.gz; sha256sum vendor_boot_fox_D2.img.tar.gz
