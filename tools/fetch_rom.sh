@@ -32,7 +32,7 @@ mkdir -p "$OUT/overlay/vendor/bin" "$OUT/overlay/system/bin/hw"
 python3 "$HERE/patch_needed.py" "$OUT/blobs/vendor/bin/sprdstorageproxyd" "$OUT/overlay/vendor/bin/sprdstorageproxyd" libbase.so libbasx.so
 B=$(sudo find m -name 'vendor.sprd.hardware.boot-service*' -type f 2>/dev/null | head -1 || true)
 if [ -n "$B" ]; then sudo cp "$B" "$OUT/overlay/system/bin/hw/vendor.sprd.hardware.boot-service.default_recovery"; sudo chown "$(id -u):$(id -g)" "$OUT/overlay/system/bin/hw/"*; echo "found Unisoc boot-service at $B (NOT verified identical to the D7 one)"
-else echo "WARNING: Unisoc boot-service not found in ROM; supply overlay/system/bin/hw/vendor.sprd.hardware.boot-service.default_recovery yourself"; fi
+else echo "note: Unisoc boot-service not in the ROM partitions; tools/repack.py takes it from the stock vendor_boot ramdisk instead"; fi
 for p in m/*; do sudo umount "$p" || true; done
 cd "$OUT"; sudo rm -rf "$W"
 sha256sum tsupplicant vendor_boot.img

@@ -81,6 +81,22 @@ if not a.no_fstab_split:
     add('system/etc/twrp.fstab',bytes(rf[2]),0o644)
     add('system/etc/recovery.fstab',b'/dev/block/by-name/misc /misc emmc defaults defaults\n',0o644)
     print('twrp.fstab added, recovery.fstab now libfstab-format')
+# Unisoc boot-service (IBootControl for vendor.sprd): the stock vendor_boot's own platform ramdisk carries it. Take it from there
+# (nothing is stored in the repo) with DT_NEEDED libbase.so -> libbasx.so, the same one-byte patch the other overlay binaries use.
+BS='system/bin/hw/vendor.sprd.hardware.boot-service.default_recovery'
+if BS not in ix:
+    import struct,lz4.block
+    sd=open(a.stock,'rb').read(); pg=struct.unpack_from('<I',sd,12)[0]; q=pg+4; raw=b''
+    assert sd[pg:pg+4]==bytes.fromhex('02214c18'),'stock platform ramdisk is not lz4-legacy'
+    while q<len(sd):
+        n=struct.unpack_from('<I',sd,q)[0]
+        if n==0 or n>9<<20: break
+        raw+=lz4.block.decompress(sd[q+4:q+4+n],uncompressed_size=8<<20); q+=4+n
+    st=[e for e in parse(raw) if e[0]==BS]
+    if st:
+        b=bytes(st[0][2]); assert b.count(b'libbase.so\0')==1
+        add(BS,b.replace(b'libbase.so\0',b'libbasx.so\0'),0o755); print('added',BS,'from stock vendor_boot')
+    else: print('WARNING: Unisoc boot-service not in the stock vendor_boot either; supply it with --add-file')
 for spec in a.add_file:
     name,_,src=spec.partition('='); assert name and src,spec
     add(name,open(src,'rb').read(),0o755 if '/bin/' in name else 0o644); print('added',name)
