@@ -25,7 +25,7 @@ for img in parts/*_a.img; do
     mkdir -p "$OUT/$LABEL/text/$p"
     ( cd m/$p; sudo find . -type f \( -name '*.prop' -o -name 'build.prop' -o -name '*.rc' -o -name 'modules.*' -o -name '*.xml' -o -name 'fstab*' -o -name '*version*' \) -size -2M -print0 | sudo xargs -0 -I{} cp --parents {} "$OUT/$LABEL/text/$p/" 2>/dev/null )
     # kernel module vermagic/srcversion
-    ( cd m/$p; sudo find . -name '*.ko' -type f -print0 | sudo xargs -0 -n1 sh -c 'v=$(strings -a "$0" | grep -m1 "^vermagic="); s=$(strings -a "$0" | grep -m1 "^srcversion="); echo "$0\t$v\t$s"' | sort ) > "$OUT/$LABEL/ko_$p.tsv" 2>/dev/null
+    ( cd m/$p; sudo find . -name '*.ko' -type f -print0 | sudo xargs -0 -n1 sh -c 'v=$(strings -a "$0" | grep -m1 "^vermagic="); s=$(strings -a "$0" | grep -m1 "^srcversion="); printf "%s\t%s\t%s\n" "$0" "$v" "$s"' | sort ) > "$OUT/$LABEL/ko_$p.tsv" 2>/dev/null
     sudo umount m/$p
   else echo "mount failed $p" >> "$OUT/$LABEL/mount.err"; fi
 done
