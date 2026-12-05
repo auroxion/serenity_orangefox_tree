@@ -3,6 +3,9 @@ name: compare-builds
 permissions:
   contents: read
 on:
+  push:
+    branches: [compare-builds]
+    paths: [".github/workflows/compare-builds.yml"]
   workflow_dispatch:
     inputs:
       url_a:
