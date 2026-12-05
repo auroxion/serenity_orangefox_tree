@@ -31,9 +31,11 @@ jobs:
       - name: report
         run: |
           python3 tools/compare_report.py out/A17.0.4.0 out/A17.0.5.0 out/report.md
-          cat out/mount.err 2>/dev/null; head -c 6000 out/report.md
+          cat out/*/mount.err 2>/dev/null || true; head -c 6000 out/report.md
           tar -czf compare.tar.gz -C out .
+        continue-on-error: true
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: compare-builds
           path: compare.tar.gz
