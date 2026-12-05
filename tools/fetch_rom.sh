@@ -25,8 +25,17 @@ while read -r f; do
 done < "$HERE/blobs.list"
 cp m/vendor_a/bin/tsupplicant "$OUT/tsupplicant"
 # touch firmware (same file goes to lib/odm/vendor firmware dirs of the recovery ramdisk)
-FW=$(find m -name omnivision_ts_tianma_fw.img -type f 2>/dev/null | head -1 || true)
-if [ -n "$FW" ]; then for d in lib odm vendor; do mkdir -p "$OUT/blobs/$d/firmware"; cp "$FW" "$OUT/blobs/$d/firmware/"; done; else echo "WARNING: touch firmware not found"; fi
+# all touch IC firmware (Omnivision TD4160, Novatek NT36528A csot/truly, FocalTech FT8057M), not just the Omnivision one: other panel variants need theirs
+sudo find m \( -name 'omnivision_ts_*' -o -name 'novatek_ts_*' -o -name 'focaltech_*' -o -name 'ft8057*' -o -name 'nt36528*' \) \( -type f \) ! -name '*.ko' -printf '%p %s\n' 2>/dev/null | sort > "$OUT/touch_fw_list.txt" || true
+NFW=0
+while read -r f _; do
+  [ -n "$f" ] || continue
+  for d in lib odm vendor; do mkdir -p "$OUT/blobs/$d/firmware"; sudo cp "$f" "$OUT/blobs/$d/firmware/"; done; NFW=$((NFW+1))
+done < "$OUT/touch_fw_list.txt"
+sudo chown -R "$(id -u):$(id -g)" "$OUT/blobs" 2>/dev/null || true
+sudo find m -path '*/firmware/*' -type f -printf '%p %s\n' 2>/dev/null | sort > "$OUT/all_firmware_list.txt" || true
+echo "touch firmware files copied: $NFW"; cat "$OUT/touch_fw_list.txt"
+[ "$NFW" -gt 0 ] || echo "WARNING: touch firmware not found"
 # overlay: proxyd with DT_NEEDED libbase.so -> libbasx.so (one byte: 'e' -> 'x')
 mkdir -p "$OUT/overlay/vendor/bin" "$OUT/overlay/system/bin/hw"
 python3 "$HERE/patch_needed.py" "$OUT/blobs/vendor/bin/sprdstorageproxyd" "$OUT/overlay/vendor/bin/sprdstorageproxyd" libbase.so libbasx.so
