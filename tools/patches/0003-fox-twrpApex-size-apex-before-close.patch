@@ -1,0 +1,35 @@
+diff --git a/bootable/recovery/twrpApex.cpp b/bootable/recovery/twrpApex.cpp
+index 557283b..4a894f7 100755
+--- a/bootable/recovery/twrpApex.cpp
++++ b/bootable/recovery/twrpApex.cpp
+@@ -1,3 +1,5 @@
++#include <sys/stat.h>
++
+ #include "twrpApex.hpp"
+ #include "twrp-functions.hpp"
+ #include "common.h"
+@@ -148,12 +150,21 @@ bool twrpApex::loadApexImage(std::string fileToMount, size_t loop_device_number)
+ 		return false;
+ 	}
+ 
+-	close(fd);
+-
+ 	memset(&info, 0, sizeof(struct loop_info64));
+ 	strlcpy((char*)info.lo_crypt_name, "twrpApex", LO_NAME_SIZE);
+-	off_t apex_size = lseek(fd, 0, SEEK_END);
++	// The fd used to be closed above and then lseek'ed, so apex_size was -1, lo_sizelimit became
++	// UINT64_MAX and LOOP_SET_STATUS64 rejected it with EOVERFLOW ("Value too large for defined data
++	// type"), so no apex image ever loaded. Size the file while the fd is still open.
++	struct stat st;
++	off_t apex_size = (fstat(fd, &st) == 0) ? st.st_size : (off_t)-1;
++	if (apex_size < 0) {
++		LOGERR("unable to size apex file: %s\n", fileToMount.c_str());
++		close(fd);
++		close(loop_fd);
++		return false;
++	}
+ 	info.lo_sizelimit = apex_size;
++	close(fd);
+ 	if (ioctl(loop_fd, LOOP_SET_STATUS64, &info)) {
+ 		LOGERR("failed to mount loop: %s: %s\n", fileToMount.c_str(), strerror(errno));
+ 		close(loop_fd);

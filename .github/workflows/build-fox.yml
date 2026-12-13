@@ -80,6 +80,18 @@ jobs:
           R=~/fox/src/device/xiaomi/serenity/recovery/root
           mkdir -p "$R" && cp -r ~/rom/blobs/. "$R"/
           mkdir -p "$R/lib/modules" && cp "$R"/vendor_dlkm/lib/modules/*.ko "$R/lib/modules/"
+      - name: Apply serenity source patches (vold MetadataCrypt, Fox fstab, apex sizelimit)
+        run: |
+          exec > >(tee -a "$HOME/ci.log") 2>&1
+          set -eux
+          cd ~/fox/src
+          for p in "$GITHUB_WORKSPACE"/tools/patches/*.patch; do
+            echo "--- applying $p"
+            patch -p1 --forward --no-backup-if-mismatch -i "$p"
+          done
+          grep -n "no fsck" system/vold/MetadataCrypt.cpp
+          grep -n "Drop_Check_Flag_From_Data" bootable/recovery/partitionmanager.cpp
+
       - name: Build
         env:
           VARIANTS: ${{ inputs.variants }}

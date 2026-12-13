@@ -1,0 +1,100 @@
+diff --git a/bootable/recovery/partitionmanager.cpp b/bootable/recovery/partitionmanager.cpp
+index 13411bb..671aab4 100755
+--- a/bootable/recovery/partitionmanager.cpp
++++ b/bootable/recovery/partitionmanager.cpp
+@@ -355,6 +355,53 @@ bool TWPartitionManager::Disable_AVB2(bool Display_Info) {
+ #endif
+ }
+ 
++// serenity: fs_mgr runs fsck.f2fs -a on /data before mounting it (vold's MetadataCrypt mounts the
++// metadata-encrypted /data through fs_mgr_do_mount), because the ROM's /data line carries "check".
++// That preen pass repairs userdata unattended and blocked recovery for tens of minutes at 100% CPU.
++// Strip the flag from the fstab copy we hand to vold for decryption.
++static void Drop_Check_Flag_From_Data(const std::string& path) {
++	FILE* f = fopen(path.c_str(), "rt");
++	if (!f) return;
++	std::string all;
++	char buf[MAX_FSTAB_LINE_LENGTH];
++	bool changed = false;
++	while (fgets(buf, sizeof(buf), f) != NULL) {
++		std::string l(buf);
++		if (!l.empty() && l[l.size() - 1] == '\n') l.erase(l.size() - 1);
++		if (l.find("/data") != std::string::npos) {
++			std::string out, tok;
++			size_t start = 0;
++			while (start <= l.size()) {
++				size_t comma = l.find(',', start);
++				tok = l.substr(start, comma == std::string::npos ? std::string::npos : comma - start);
++				if (tok != "check") {
++					if (!out.empty()) out += ",";
++					out += tok;
++				} else {
++					changed = true;
++				}
++				if (comma == std::string::npos) break;
++				start = comma + 1;
++			}
++			l = out;
++		}
++		all += l + "\n";
++	}
++	fclose(f);
++	if (!changed) {
++		LOGINFO("serenity: no fs_mgr 'check' flag on /data in %s\n", path.c_str());
++		return;
++	}
++	f = fopen(path.c_str(), "wt");
++	if (!f) {
++		LOGERR("serenity: cannot rewrite %s\n", path.c_str());
++		return;
++	}
++	fputs(all.c_str(), f);
++	fclose(f);
++	LOGINFO("serenity: dropped fs_mgr 'check' from /data in %s\n", path.c_str());
++}
++
+ int TWPartitionManager::Process_Fstab(string Fstab_Filename, bool Display_Error, bool recovery_mode) {
+ 	FILE *fstabFile;
+ 	char fstab_line[MAX_FSTAB_LINE_LENGTH];
+@@ -422,6 +469,7 @@ int TWPartitionManager::Process_Fstab(string Fstab_Filename, bool Display_Error,
+ 	}
+ 	TWPartition *data = NULL;
+ 	TWPartition *meta = NULL;
++	bool data_taken = false;
+ #ifndef TW_SKIP_ADDITIONAL_FSTAB
+ parse:
+ #endif
+@@ -447,6 +495,13 @@ parse:
+ 					meta = NULL;
+ 				}
+ 			} else if (TWFunc::HasDelimitedWord(fstab_line, "/data")) {
++				// serenity: the vendor fstab lists /data twice (f2fs, then the ext4 alternate). Taking the
++				// last line made /data an ext4 partition, so every TWRP mount of the f2fs volume failed.
++				// Keep the first /data line of this pass and ignore the alternates.
++				if (data_taken) {
++					LOGINFO("serenity: ignoring later /data fstab line\n");
++					continue;
++				}
+ 				if (data) {
+ 					Partitions.erase(std::find(Partitions.begin(), Partitions.end(), data));
+ 					delete data;
+@@ -464,7 +519,10 @@ parse:
+ 
+ 		TWPartition* partition = new TWPartition();
+ 		if (partition->Process_Fstab_Line(fstab_line, Display_Error, parse_userdata ? NULL : &twrp_flags)) {
+-			if (partition->Mount_Point == "/data") data = partition;
++			if (partition->Mount_Point == "/data") {
++				data = partition;
++				if (parse_userdata) data_taken = true;
++			}
+ 			if (partition->Mount_Point == "/metadata") meta = partition;
+ 			if (partition->Is_Super && !Prepare_Super_Volume(partition)) {
+ 				goto clear;
+@@ -514,6 +572,7 @@ clear:
+ 		if (TWFunc::Find_Fstab(Fstab_Filename)) {
+ 			LOGINFO("Fstab: %s\n", Fstab_Filename.c_str());
+ 			TWFunc::copy_file(Fstab_Filename, additional_fstab, 0600, false);
++			Drop_Check_Flag_From_Data(additional_fstab);
+ 			Fstab_Filename = additional_fstab;
+ 			property_set("fstab.additional", "1");
+ 			goto parse;

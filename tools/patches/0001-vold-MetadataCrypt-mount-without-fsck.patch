@@ -1,0 +1,54 @@
+diff --git a/system/vold/MetadataCrypt.cpp b/system/vold/MetadataCrypt.cpp
+index 0c32c3b..4094c63 100644
+--- a/system/vold/MetadataCrypt.cpp
++++ b/system/vold/MetadataCrypt.cpp
+@@ -14,6 +14,8 @@
+  * limitations under the License.
+  */
+ 
++#include <sys/mount.h>
++
+ #include "MetadataCrypt.h"
+ #include "KeyBuffer.h"
+ 
+@@ -96,25 +98,25 @@ void defaultkey_precreate_dm_device() {
+ }
+ 
+ static bool mount_via_fs_mgr(const char* mount_point, const char* blk_device, bool needs_encrypt) {
+-    // fs_mgr_do_mount runs fsck. Use setexeccon to run trusted
+-    // partitions in the fsck domain.
+-    if (setexeccon(android::vold::sFsckContext)) {
+-        PLOG(ERROR) << "Failed to setexeccon";
+-        return false;
+-    }
+-    auto mount_rc = fs_mgr_do_mount(&fstab_default, const_cast<char*>(mount_point),
+-                                    const_cast<char*>(blk_device), nullptr,
+-                                    needs_encrypt? false: android::vold::cp_needsCheckpoint(),
+-                                    true);
+-    if (setexeccon(nullptr)) {
+-        PLOG(ERROR) << "Failed to clear setexeccon";
++    // serenity: do NOT mount through fs_mgr_do_mount here. It runs fsck on the volume before mounting,
++    // and the ROM's /data fstab line carries "check", so every recovery boot ran
++    //   fsck.f2fs -a -c 10000 --debug-cache /dev/block/mapper/userdata
++    // for tens of minutes at 100% CPU and blocked the mount: /data never mounted and decryption never
++    // started. Recovery must not touch userdata before decryption succeeds, so mount the dm-default-key
++    // device directly with the entry's own type and options and leave repair to an explicit user action.
++    (void)needs_encrypt;
++    const auto entry = GetEntryForMountPoint(&fstab_default, mount_point);
++    if (!entry) {
++        LOG(ERROR) << "No fstab entry for " << mount_point;
+         return false;
+     }
+-    if (mount_rc != 0) {
+-        LOG(ERROR) << "fs_mgr_do_mount failed with rc " << mount_rc;
++    if (mount(blk_device, mount_point, entry->fs_type.c_str(), entry->flags,
++              entry->fs_options.c_str()) != 0) {
++        PLOG(ERROR) << "Failed to mount " << blk_device << " on " << mount_point
++                    << " without fsck";
+         return false;
+     }
+-    LOG(DEBUG) << "Mounted " << mount_point;
++    LOG(INFO) << "Mounted " << mount_point << " (direct, no fsck)";
+     return true;
+ }
+ 
