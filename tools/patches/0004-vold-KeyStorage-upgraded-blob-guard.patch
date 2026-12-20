@@ -1,0 +1,19 @@
+diff --git a/system/vold/KeyStorage.cpp b/system/vold/KeyStorage.cpp
+index a186c04..b8120aa 100644
+--- a/system/vold/KeyStorage.cpp
++++ b/system/vold/KeyStorage.cpp
+@@ -360,7 +360,13 @@ static KeystoreOperation BeginKeystoreOp(Keystore& keystore, const std::string&
+     if (!opHandle) return opHandle;
+ 
+     // If key blob wasn't upgraded, nothing left to do.
+-    // if (!opHandle.getUpgradedBlob()) return opHandle;
++    // serenity: this guard was commented out upstream. Without it, a KeyMint operation that
++    // reports success but returns no upgraded blob dereferences an empty std::optional on the
++    // next line. On this phone that is the likely case (A17 KeyMint, hal_version 500, against
++    // Fox's older keystore2), and the result is vold dying instead of reporting an error.
++    // Taken from the PBRP serenity tree (KSN2redawew/android_device_xiaomi_serenity-twrp,
++    // patch/vold_android15_keyblob.patch).
++    if (!opHandle.getUpgradedBlob()) return opHandle;
+ 
+ //     if (already_upgraded) {
+ //         LOG(ERROR) << "Unexpected case; already-upgraded key " << upgraded_blob_file
