@@ -157,6 +157,7 @@ jobs:
         run: |
           exec > >(tee -a "$HOME/ci.log") 2>&1
           set -eux
+          cd ~/fox/src
           B="$(find out -path '*recovery/root/system/bin/recovery' -type f | head -1)"
           test -n "$B"
           ls -l "$B"
