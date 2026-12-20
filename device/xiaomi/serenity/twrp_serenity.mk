@@ -9,3 +9,5 @@ PRODUCT_BRAND := Redmi
 PRODUCT_MODEL := Redmi A5
 PRODUCT_MANUFACTURER := Xiaomi
 PRODUCT_PLATFORM := ums9230
+# Shown on the recovery About page; unset makes Fox print "Testing build (unofficial)".
+OF_MAINTAINER := auroxion

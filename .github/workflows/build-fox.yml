@@ -92,6 +92,26 @@ jobs:
           grep -n "no fsck" system/vold/MetadataCrypt.cpp
           grep -n "Drop_Check_Flag_From_Data" bootable/recovery/partitionmanager.cpp
 
+      - name: About page maintainer image (auroxion avatar)
+        run: |
+          exec > >(tee -a "$HOME/ci.log") 2>&1
+          set -eux
+          # The About page draws its maintainer card from resource "maintainer_img"
+          # (gui/theme/portrait_hdpi/resources/images.xml), which resolves to
+          # images/Default/About/maintainer.png at natural size.
+          # OrangeFox's documented OF_MAINTAINER_AVATAR build var (192x192 32-bit PNG)
+          # does not exist in fox_14.1: no reference anywhere in the tree. Device trees on
+          # this version put the file in the ramdisk instead, at
+          # /twres/images/Default/About/maintainer.png, which is what this does by
+          # replacing the theme file before the build. gui/libguitwrp_defaults.go copies
+          # the theme dir to out/recovery/root/twres. Stock is 192x192 RGBA and so is this
+          # file, so the card layout does not move.
+          T=~/fox/src/bootable/recovery/gui/theme/portrait_hdpi/images/Default/About/maintainer.png
+          test -f "$T"
+          cp device/xiaomi/serenity/about/maintainer.png "$T"
+          sha256sum device/xiaomi/serenity/about/maintainer.png "$T"
+          file "$T"
+          grep -n 'name="maintainer_img"' ~/fox/src/bootable/recovery/gui/theme/portrait_hdpi/resources/images.xml
       - name: Build
         env:
           VARIANTS: ${{ inputs.variants }}
