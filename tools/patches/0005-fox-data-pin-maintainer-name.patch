@@ -1,0 +1,13 @@
+--- a/bootable/recovery/data.cpp	2026-12-20 13:45:14.253379808 +0000
++++ b/bootable/recovery/data.cpp	2026-12-20 13:45:14.261379898 +0000
+@@ -734,6 +734,10 @@
+ 
+   mConst.SetValue(TW_VERSION_VAR, FOX_BUILD);
+   mConst.SetValue(OF_MAINTAINER_STR, OF_MAINTAINER);
++  /* serenity: the OF_MAINTAINER build variable does not reach this module in fox_14.1.
++     With it set, the About page got an empty name (the default string disappears and no
++     value replaces it), so pin the name here. Remove this when the variable is proven. */
++  mConst.SetValue(OF_MAINTAINER_STR, "auroxion");
+   mConst.SetValue(BUILD_TYPE_STR, FOX_BUILD_TYPE);
+   mConst.SetValue("fox_branch", FOX_BRANCH);
+ 

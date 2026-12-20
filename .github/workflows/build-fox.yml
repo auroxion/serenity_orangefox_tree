@@ -91,6 +91,7 @@ jobs:
           done
           grep -n "no fsck" system/vold/MetadataCrypt.cpp
           grep -n "Drop_Check_Flag_From_Data" bootable/recovery/partitionmanager.cpp
+          grep -n 'SetValue(OF_MAINTAINER_STR, "auroxion")' bootable/recovery/data.cpp
 
       - name: About page maintainer image (auroxion avatar)
         run: |
@@ -152,6 +153,17 @@ jobs:
           done
           ls ~/rd/*.cpio || exit 1
           echo "--- build outputs:"; find out/target/product/serenity -maxdepth 2 \( -name '*.img' -o -name '*ramdisk*' \) | head -30
+      - name: Verify the About page maintainer name is in the built binary
+        run: |
+          exec > >(tee -a "$HOME/ci.log") 2>&1
+          set -eux
+          B="$(find out -path '*recovery/root/system/bin/recovery' -type f | head -1)"
+          test -n "$B"
+          ls -l "$B"
+          grep -c auroxion "$B" || true
+          # fail here, before any image is published, if the name did not make it in
+          grep -q auroxion "$B"
+          if grep -q "Testing build (unofficial)" "$B"; then echo "default maintainer string still present"; exit 1; fi
       - name: Repack into stock vendor_boot
         run: |
           exec > >(tee -a "$HOME/ci.log") 2>&1
