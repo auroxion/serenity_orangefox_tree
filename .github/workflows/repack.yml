@@ -1,6 +1,8 @@
 name: repack
-# UNTESTED. Takes the crypto Fox vendor_boot from a build-fox run, fetches the official ROM (cached per url), applies the
-# serenity fixes (tools/repack.py via build.sh) and uploads a flashable vendor_boot tar.gz. Nothing proprietary is stored in the repo.
+# UNTESTED. Re-applies the serenity fixes (tools/repack.py via build.sh) to a Fox vendor_boot from an existing build-fox
+# run and uploads a flashable vendor_boot tar.gz. build-fox now does this at the end of its own run, so you only need this
+# workflow to re-run the fixes on an older build without paying for another 65-minute Fox build. Nothing proprietary is
+# stored in the repo.
 permissions:
   contents: read
   actions: read
@@ -8,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       fox_run:
-        description: "build-fox run id holding the artifact fox-INTERMEDIATE-do-not-flash-vendor_boot"
+        description: "build-fox run id holding the artifact vendor_boot_fox-unfixed"
         required: true
       url:
         description: "Official fastboot ROM tgz"
@@ -31,17 +33,21 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq erofs-utils android-sdk-libsparse-utils
           tools/fetch_rom.sh --url "${{ github.event.inputs.url }}" rom
       - name: deps
-        run: sudo apt-get install -y -qq lz4 && pip install lz4
+        run: sudo apt-get install -y -qq lz4 python3-lz4
       - name: get Fox image
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run download ${{ inputs.fox_run }} -R ${{ github.repository }} -n fox-INTERMEDIATE-do-not-flash-vendor_boot -D fox
+        run: gh run download ${{ inputs.fox_run }} -R ${{ github.repository }} -n vendor_boot_fox-unfixed -D fox
       - name: build
         run: |
           echo "touch firmware from ROM:"; cat rom/touch_fw_list.txt || true
-          ADD=(); for f in rom/blobs/lib/firmware/*; do [ -f "$f" ] && ADD+=(--add-file "lib/firmware/$(basename "$f")=$f"); done
+          ADD=()
+          for f in rom/blobs/lib/firmware/*; do
+            if [ -f "$f" ]; then ADD+=(--add-file "lib/firmware/$(basename "$f")=$f"); fi
+          done
           echo "adding ${#ADD[@]} args"
-          ./build.sh --stock rom/vendor_boot.img --tsupplicant rom/tsupplicant --fox-img fox/vendor_boot_fox_crypto.img "${ADD[@]}" -o out/vendor_boot_fox.img
+          FOX=$(ls fox/vendor_boot_fox_*.img | head -1); echo "using $FOX"
+          ./build.sh --stock rom/vendor_boot.img --tsupplicant rom/tsupplicant --fox-img "$FOX" "${ADD[@]}" -o out/vendor_boot_fox.img
           tar -cf - -C out vendor_boot_fox.img | gzip -9 > vendor_boot_fox.img.tar.gz
           sha256sum out/vendor_boot_fox.img vendor_boot_fox.img.tar.gz
       - uses: actions/upload-artifact@v4

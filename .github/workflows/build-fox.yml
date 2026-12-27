@@ -34,6 +34,8 @@ jobs:
           exec > >(tee -a "$HOME/ci.log") 2>&1
           sudo apt-get update
           sudo apt-get install -y git-core gnupg flex bison build-essential zip curl zlib1g-dev libc6-dev-i386 libncurses5 x11proto-core-dev libx11-dev lib32z1-dev libgl1-mesa-dev libxml2-utils xsltproc unzip fontconfig python3 lz4 cpio repo || true
+          # build.sh needs the python lz4 module as well as the lz4 binary
+          sudo apt-get install -y -qq lz4 python3-lz4 || python3 -m pip install --quiet lz4
           mkdir -p ~/bin; curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo > ~/bin/repo; chmod +x ~/bin/repo
           echo "$HOME/bin" >> "$GITHUB_PATH"
           export PATH="$HOME/bin:$PATH"; command -v repo; repo --version | head -2
@@ -194,15 +196,54 @@ jobs:
           (lz4 -dc "$RD" 2>/dev/null || cat "$RD") | cpio -t 2>/dev/null > /tmp/rec_files.txt || true
           wc -l /tmp/rec_files.txt
           grep -E "keymint|gatekeeper|keystore2|trusty|tee_rpc|sprdstorageproxyd|libtrusty|libgatekeeper|libhardware|libsysutils|bin/recovery|libbinder_ndk|hq_tp|_ts\.ko|vintf" /tmp/rec_files.txt | head -80 || true
-      - name: pack
+      - name: Collect the Fox ramdisk and pick the variant
         run: |
-          cp ~/rd/crypto.patched.cpio fox-ramdisk-crypto.cpio
-          sha256sum vendor_boot_fox_crypto.img fox-ramdisk-crypto.cpio
+          exec > >(tee -a "$HOME/ci.log") 2>&1
+          set -eux
+          # variants is "crypto" or "nocrypto"; everything below is built from whichever one this run produced
+          if [ -s vendor_boot_fox_crypto.img ]; then V=crypto
+          elif [ -s vendor_boot_fox_nocrypto.img ]; then V=nocrypto
+          else echo "no Fox vendor_boot was produced"; exit 1; fi
+          echo "FOX_VARIANT=$V" >> "$GITHUB_ENV"
+          cp ~/rd/$V.patched.cpio fox-ramdisk-$V.cpio
+          sha256sum vendor_boot_fox_$V.img fox-ramdisk-$V.cpio
       - uses: actions/upload-artifact@v4
         with:
-          name: fox-INTERMEDIATE-do-not-flash-vendor_boot
-          path: vendor_boot_fox_crypto.img
+          name: fox-ramdisk-intermediate
+          path: fox-ramdisk-*.cpio
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: fox-INTERMEDIATE-do-not-flash-ramdisk
-          path: fox-ramdisk-crypto.cpio
+          name: vendor_boot_fox-unfixed
+          path: vendor_boot_fox_*.img
+          if-no-files-found: error
+      - name: Assemble the flashable vendor_boot (serenity fixes applied)
+        run: |
+          exec > >(tee -a "$HOME/ci.log") 2>&1
+          set -eux
+          # build.sh is the same builder the repack workflow runs, and everything it needs is already in this job: the
+          # stock vendor_boot and tsupplicant from the ROM fetched above, and the Fox vendor_boot repacked above. So this
+          # run ends with the image you flash instead of an intermediate you have to feed to a second workflow.
+          V=${FOX_VARIANT}
+          test "$(stat -c %s stock_vendor_boot.img)" = 104857600
+          # the same touch-firmware files this repo's repack workflow adds by hand; harmless when the blobs step
+          # already put identical files in the ramdisk
+          ADD=()
+          for f in ~/rom/blobs/lib/firmware/*; do
+            if [ -f "$f" ]; then ADD+=(--add-file "lib/firmware/$(basename "$f")=$f"); fi
+          done
+          echo "touch firmware entries: ${#ADD[@]}"
+          ./build.sh --stock stock_vendor_boot.img --tsupplicant ~/rom/tsupplicant \
+                     --fox-img vendor_boot_fox_$V.img "${ADD[@]}" -o out/vendor_boot_fox.img
+          test "$(stat -c %s out/vendor_boot_fox.img)" = 104857600
+          ( cd out && sha256sum vendor_boot_fox.img > SHA256SUMS && cat SHA256SUMS )
+          tar -cf - -C out vendor_boot_fox.img SHA256SUMS | gzip -9 > vendor_boot_fox.img.tar.gz
+          sha256sum vendor_boot_fox.img.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flash-vendor_boot
+          path: |
+            out/vendor_boot_fox.img
+            out/SHA256SUMS
+            vendor_boot_fox.img.tar.gz
+          if-no-files-found: error
