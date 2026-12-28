@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""UNTESTED beyond the author's device. Take the crypto OrangeFox vendor_boot (built by the build-fox workflow, already overlay-patched) and the
+"""Take the crypto OrangeFox vendor_boot (built by the build-fox workflow, already overlay-patched) and the
 stock vendor_boot, apply the serenity fixes to the OrangeFox recovery ramdisk and write a flashable vendor_boot.
 
 Inputs are files you give it, nothing is downloaded here:

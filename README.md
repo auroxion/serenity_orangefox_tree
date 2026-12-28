@@ -11,8 +11,8 @@ No Xiaomi/Unisoc files are stored in this repo. The workflows and `tools/fetch_r
 - For the Fox build: GitHub Actions (about 65 min) or an OrangeFox fox_14.1 source tree
 
 ## Build
-1. Run the `build-fox` workflow (Actions). It downloads the ROM, builds Fox and uploads intermediates named `fox-INTERMEDIATE-do-not-flash-*` (do NOT flash those).
-2. Run the `repack` workflow with that run id. It uploads `flash-vendor_boot` (tar.gz).
+1. Run the `build-fox` workflow (Actions). It downloads the ROM, builds Fox and uploads `flash-vendor_boot` (`vendor_boot_fox.img`, `SHA256SUMS` and a tarball), with the pre-fix artifacts `vendor_boot_fox-unfixed` and `fox-ramdisk-intermediate` alongside it.
+2. `repack` is only for re-running the fixes on an existing build: give it a `build-fox` run id and it re-uploads `flash-vendor_boot` without another Fox build.
 
 Local repack (never downloads; you supply the files):
 ```

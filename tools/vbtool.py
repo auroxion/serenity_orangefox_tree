@@ -1,4 +1,4 @@
-"""Helpers for vendor_boot (header v4) images and newc cpio ramdisks. UNTESTED on devices beyond the author's.
+"""Helpers for vendor_boot (header v4) images and newc cpio ramdisks.
 fragment(img)  -> raw newc cpio of the RECOVERY (type 2) vendor ramdisk fragment
 parse(raw)     -> list of [name, meta(13 ints), data]
 write(ents)    -> raw newc cpio bytes
@@ -41,7 +41,7 @@ def write(ents):
     put('TRAILER!!!',[0,0,0,0,1,0,0,0,0,0,0,0,0],b'')
     return bytes(o)
 MARK=b'''
-# FOXMARK (UNTESTED): progress markers, kmsg level 2 so they reach the pstore console
+# FOXMARK: progress markers, kmsg level 2 so they reach the pstore console
 on early-init
     write /dev/kmsg "<2>FOXMARK early-init"
 on init

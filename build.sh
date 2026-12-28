@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# serenity OrangeFox vendor_boot builder (UNTESTED beyond the author's device). Offline: it never downloads anything.
+# serenity OrangeFox vendor_boot builder. Offline: it never downloads anything.
 # Get the inputs with tools/fetch_rom.sh (or supply your own files), then:
 #
 #   ./build.sh --stock vendor_boot_stock.img --tsupplicant tsupplicant --fox-ramdisk recovery.cpio --overlay-extra rom/overlay -o out.img

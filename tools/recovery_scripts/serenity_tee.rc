@@ -1,5 +1,5 @@
 
-# ---- D2 (UNTESTED): real-vendor TA firmware + tsupplicant (the TA loader) ----
+# ---- D2: real-vendor TA firmware + tsupplicant (the TA loader) ----
 service serenity_tee_prep /system/bin/sh /system/bin/serenity_tee_prep.sh
     user root
     group root

@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# UNTESTED. Run stock tsupplicant against the conf from the user's own vendor partition, mirror its output to kmsg + log.
+# Run stock tsupplicant against the conf from the user's own vendor partition, mirror its output to kmsg + log.
 LOG=/tmp/serenity_tee.log
 echo "<2>SERENITY_TEE tsupplicant launching" > /dev/kmsg
 CONF=/mnt/vendor_real/etc/tsupplicant.conf

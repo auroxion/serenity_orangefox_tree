@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# UNTESTED. One-shot diagnostics 45s after boot, appended to /tmp/serenity_tee.log
+# One-shot diagnostics 45s after boot, appended to /tmp/serenity_tee.log
 LOG=/tmp/serenity_tee.log
 sleep 45
 {

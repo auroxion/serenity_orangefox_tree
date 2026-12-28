@@ -1,5 +1,5 @@
 name: repack
-# UNTESTED. Re-applies the serenity fixes (tools/repack.py via build.sh) to a Fox vendor_boot from an existing build-fox
+# Re-applies the serenity fixes (tools/repack.py via build.sh) to a Fox vendor_boot from an existing build-fox
 # run and uploads a flashable vendor_boot tar.gz. build-fox now does this at the end of its own run, so you only need this
 # workflow to re-run the fixes on an older build without paying for another 65-minute Fox build. Nothing proprietary is
 # stored in the repo.

@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# UNTESTED (D6). The ns (td) and teens storage proxies must serve the REAL /data, not the ramdisk's empty /data:
+# D6. The ns (td) and teens storage proxies must serve the REAL /data, not the ramdisk's empty /data:
 # D5 log: nsproxy opened /data/vendor/sprd_ss/0 on rootfs, Trusty logged "fs_init_from_super: clear requested, create empty",
 # and Trusty gatekeeper then failed "GetSecureFailureRecord: opening storage TN session [-13]" -> every PIN fails.
 # Wait until Fox has mounted /data and installed the system DE key, then (re)start both proxies.
@@ -21,7 +21,7 @@ setprop ctl.restart vendor.teensproxy
 sleep 3
 echo "late: proxies (re)started $(date)" >> $LOG
 echo "<2>SERENITY_TEE late: proxies (re)started" > /dev/kmsg
-# ---- D7 (UNTESTED): stock Android runs a 4th proxy: sprdstorageproxyd -f prodnv -p /mnt/vendor/prodnv/productinfo/sprd_ss (mmcblk0p1).
+# ---- D7: stock Android runs a 4th proxy: sprdstorageproxyd -f prodnv -p /mnt/vendor/prodnv/productinfo/sprd_ss (mmcblk0p1).
 # We never ran it; gatekeeper's "TN" storage session times out. Back up prodnv (5 MB) first, mount it rw, start the proxy.
 PN=/dev/block/by-name/prodnv; [ -b $PN ] || PN=/dev/block/mmcblk0p1
 dd if=$PN of=/tmp/prodnv_backup.img bs=1M 2>>$LOG; ls -l /tmp/prodnv_backup.img >> $LOG 2>&1
