@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""UNTESTED on a device. ADD a RECOVERY vendor ramdisk fragment (type 2) to the stock vendor_boot (header v4)
+"""ADD a RECOVERY vendor ramdisk fragment (type 2) to the stock vendor_boot (header v4)
 and keep the stock platform fragment (it holds the 154 stock modules, fstab, init files) untouched.
 usage: repack_vendor_boot.py stock_vendor_boot.img recovery_ramdisk.(cpio|lz4) out.img
 The new fragment is stored lz4-legacy compressed. If the input is a raw newc cpio it is compressed here (needs `lz4`)."""

@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# UNTESTED. D2 boot prep: make the real vendor partition's TA firmware visible and fix TEE device permissions.
+# D2 boot prep: make the real vendor partition's TA firmware visible and fix TEE device permissions.
 LOG=/tmp/serenity_tee.log
 L() { echo "$*" >> $LOG; echo "<2>SERENITY_TEE $*" > /dev/kmsg; }
 L "prep start $(date)"

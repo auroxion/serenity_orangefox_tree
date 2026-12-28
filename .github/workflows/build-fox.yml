@@ -1,4 +1,4 @@
-# UNTESTED. Builds OrangeFox for serenity. Downloads the official ROM in CI (nothing proprietary is stored in the repo).
+# Builds OrangeFox for serenity. Downloads the official ROM in CI (nothing proprietary is stored in the repo).
 name: build-orangefox-serenity
 on:
   workflow_dispatch:
@@ -60,7 +60,7 @@ jobs:
           mkdir -p ~/fox/src/device/xiaomi
           cp -r device/xiaomi/serenity ~/fox/src/device/xiaomi/
           # TODO: copy stock vendor_boot .ko files into recovery/root/lib/modules (see README)
-      - name: Add task_profiles.json and cgroups.json (v16, UNTESTED)
+      - name: Add task_profiles.json and cgroups.json (v16)
         run: |
           exec > >(tee -a "$HOME/ci.log") 2>&1
           D=~/fox/src/device/xiaomi/serenity/recovery/root/system/etc
@@ -68,7 +68,7 @@ jobs:
           P=~/fox/src/system/core/libprocessgroup/profiles
           ls -l "$P" || true
           cp "$P/task_profiles.json" "$P/cgroups.json" "$D/" && ls -l "$D"
-      - name: Replace minuitwrp graphics_drm.cpp (v15, UNTESTED)
+      - name: Replace minuitwrp graphics_drm.cpp (v15)
         run: |
           exec > >(tee -a "$HOME/ci.log") 2>&1
           # v14 log: "Atomic Commit failed, rc = -22" -> blank screen. Same fix as the public PBRP serenity tree (legacy SetCrtc/PageFlip).

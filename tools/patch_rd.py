@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""UNTESTED. Rewrite a newc recovery ramdisk (raw or lz4-legacy): (1) overlay files from patch/rd_overlay (replace or add),
+"""Rewrite a newc recovery ramdisk (raw or lz4-legacy): (1) overlay files from patch/rd_overlay (replace or add),
 (2) lower vintf manifest version 9.0 -> 8.0 (recovery libvintf@8.0 rejects 9.0).
 usage: patch_rd.py in.cpio overlay_dir out.cpio"""
 import sys,os,subprocess,re
